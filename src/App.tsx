@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { SiteFooter } from '@/components/sections/site-footer'
 import { SiteHeader } from '@/components/sections/site-header'
-import { TerrainLayer } from '@/components/three/terrain-layer'
 import { HomePage } from '@/pages/home'
 import { ContactPage } from '@/pages/contact'
 import { NewsPage } from '@/pages/news'
@@ -11,7 +10,6 @@ import { PublicationsPage } from '@/pages/publications'
 import { ResearchPage } from '@/pages/research'
 import { ResourcesPage } from '@/pages/resources'
 import { useRoute, type Page } from '@/lib/router'
-import { terrainStore } from '@/lib/terrain-store'
 
 const TITLES: Record<Page, string> = {
   home: 'REALM | BITS Pilani',
@@ -29,11 +27,10 @@ export function App() {
   const mainRef = useRef<HTMLElement>(null)
   const firstRender = useRef(true)
 
-  // New page: start at the top, update the tab title and the terrain view, and move
-  // keyboard focus to the content (not on first load).
+  // New page: start at the top, update the tab title, and move keyboard focus to the
+  // content (not on first load).
   useEffect(() => {
     document.title = TITLES[page]
-    terrainStore.set({ page })
     if (firstRender.current) {
       firstRender.current = false
       return
@@ -47,20 +44,19 @@ export function App() {
   }, [page])
 
   return (
-    <>
+    <div className="flex min-h-screen flex-col">
       <a
         href="#main"
         onClick={(e) => {
           e.preventDefault()
           mainRef.current?.focus()
         }}
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-accent focus:px-3 focus:py-2 focus:text-sm focus:text-accent-foreground"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:bg-white focus:px-3 focus:py-2"
       >
         Skip to content
       </a>
-      <TerrainLayer />
       <SiteHeader page={page} />
-      <main id="main" ref={mainRef} tabIndex={-1} className="relative z-10 outline-none">
+      <main id="main" ref={mainRef} tabIndex={-1} className="flex-1 outline-none">
         {page === 'home' && <HomePage />}
         {page === 'research' && <ResearchPage area={params.get('area')} />}
         {page === 'publications' && <PublicationsPage area={params.get('area')} application={params.get('application')} paper={params.get('paper')} />}
@@ -71,6 +67,6 @@ export function App() {
         {page === 'contact' && <ContactPage />}
       </main>
       <SiteFooter />
-    </>
+    </div>
   )
 }

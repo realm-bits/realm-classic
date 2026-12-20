@@ -1,6 +1,6 @@
 import { BookOpen, Globe, Mail } from 'lucide-react'
-import { Button } from '@/components/ui/button'
 import type { Person } from '@/data/realmData'
+import { cn } from '@/lib/utils'
 
 /** LinkedIn's "in" mark; lucide no longer ships brand icons. */
 function LinkedInIcon(props: React.SVGProps<SVGSVGElement>) {
@@ -11,81 +11,42 @@ function LinkedInIcon(props: React.SVGProps<SVGSVGElement>) {
   )
 }
 
-type LinkItem = { href: string; label: string; ariaLabel: string; icon: React.ReactElement; external: boolean }
-
-/** True when a member card has at least one button to show. */
+/** True when a person has at least one link to show. */
 export function hasProfileLinks(person: Person): boolean {
   const l = person.links
   return Boolean(l?.email || l?.googleScholar || l?.linkedin || l?.website)
 }
 
 /**
- * Email, Google Scholar, LinkedIn and website buttons for a person. Each button
- * appears only when that link is set in realmData. `compact` shows icons only
- * (with the label as a tooltip) and adds the email button; `iconSize` sets their size.
+ * Email, Google Scholar, LinkedIn and website links for a person, as small icons
+ * (the name of each shows as a tooltip). Each appears only when it is set in realmData.
  */
-export function ProfileLinks({
-  person,
-  compact = false,
-  iconSize = 'icon-sm',
-}: {
-  person: Person
-  compact?: boolean
-  iconSize?: 'icon-sm' | 'icon'
-}) {
+export function ProfileLinks({ person, large = false, className }: { person: Person; large?: boolean; className?: string }) {
   const l = person.links
+  const size = large ? 'size-5' : 'size-4'
   const items = [
-    compact &&
-      l?.email && {
-        href: `mailto:${l.email}`,
-        label: 'Email',
-        ariaLabel: `Email ${person.name}`,
-        icon: <Mail data-icon="inline-start" />,
-        external: false,
-      },
-    l?.googleScholar && {
-      href: l.googleScholar,
-      label: 'Google Scholar',
-      ariaLabel: `Google Scholar profile of ${person.name}`,
-      icon: <BookOpen data-icon="inline-start" />,
-      external: true,
-    },
-    l?.linkedin && {
-      href: l.linkedin,
-      label: 'LinkedIn',
-      ariaLabel: `LinkedIn profile of ${person.name}`,
-      icon: <LinkedInIcon data-icon="inline-start" />,
-      external: true,
-    },
-    l?.website && {
-      href: l.website,
-      label: 'Website',
-      ariaLabel: `Website of ${person.name}`,
-      icon: <Globe data-icon="inline-start" />,
-      external: true,
-    },
-  ].filter((x): x is LinkItem => Boolean(x))
+    l?.email && { href: `mailto:${l.email}`, label: 'Email', aria: `Email ${person.name}`, icon: <Mail className={size} aria-hidden="true" />, external: false },
+    l?.googleScholar && { href: l.googleScholar, label: 'Google Scholar', aria: `Google Scholar profile of ${person.name}`, icon: <BookOpen className={size} aria-hidden="true" />, external: true },
+    l?.linkedin && { href: l.linkedin, label: 'LinkedIn', aria: `LinkedIn profile of ${person.name}`, icon: <LinkedInIcon className={size} />, external: true },
+    l?.website && { href: l.website, label: 'Website', aria: `Website of ${person.name}`, icon: <Globe className={size} aria-hidden="true" />, external: true },
+  ].filter((x) => Boolean(x)) as { href: string; label: string; aria: string; icon: React.ReactElement; external: boolean }[]
 
   if (items.length === 0) return null
 
-  return items.map((item) => (
-    <Button
-      key={item.label}
-      variant="outline"
-      size={compact ? iconSize : 'sm'}
-      className="rounded-full"
-      nativeButton={false}
-      render={
+  return (
+    <span className={cn('inline-flex items-center', large ? 'gap-4' : 'gap-3', className)}>
+      {items.map((item) => (
         <a
+          key={item.label}
           href={item.href}
           {...(item.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-          aria-label={item.ariaLabel}
-          title={compact ? item.label : undefined}
-        />
-      }
-    >
-      {item.icon}
-      {!compact && item.label}
-    </Button>
-  ))
+          aria-label={item.aria}
+          title={item.label}
+          className="inline-flex p-0.5 text-link hover:text-navy"
+        >
+          {item.icon}
+        </a>
+      ))}
+    </span>
+  )
 }

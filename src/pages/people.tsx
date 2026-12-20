@@ -1,7 +1,6 @@
-import { Award, ChevronDown } from 'lucide-react'
 import { hasProfileLinks, ProfileLinks } from '@/components/sections/profile-links'
 import { Avatar } from '@/components/ui/avatar'
-import { BlockTitle, PageBody, PageHeader } from '@/components/ui/section-heading'
+import { PageBody, PageHeader } from '@/components/ui/section-heading'
 import { people, type Person } from '@/data/realmData'
 import { GROUP_LABELS, GROUP_ORDER, principalInvestigator } from '@/lib/realm'
 
@@ -14,91 +13,75 @@ function withPhotosFirst(group: readonly Person[]): Person[] {
   return [...group.filter((p) => photoOf(p) !== null), ...group.filter((p) => photoOf(p) === null)]
 }
 
-function PiCard({ pi }: { pi: Person }) {
+function PiSection({ pi }: { pi: Person }) {
   const m = pi.metrics
   return (
-    <article className="grid grid-cols-1 gap-8 rounded-2xl border bg-card p-6 md:grid-cols-[auto_1fr] md:p-8">
-      <div className="flex flex-col items-center gap-4 self-start">
-        <Avatar name={pi.name} src={photoOf(pi)} className="size-32 text-3xl md:size-40" />
-        <div className="flex gap-2">
-          <ProfileLinks person={pi} compact iconSize="icon" />
+    <section aria-labelledby="pi-title">
+      <h2 className="section-title">{GROUP_LABELS.PI}</h2>
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-[11rem_1fr] md:gap-8">
+        <div className="flex flex-col items-start gap-3">
+          <Avatar name={pi.name} src={photoOf(pi)} className="size-44 text-4xl" />
+          <ProfileLinks person={pi} large />
         </div>
-      </div>
-
-      <div className="flex flex-col gap-5">
-        <div className="flex flex-col gap-1.5">
-          <p className="text-sm text-accent">{GROUP_LABELS.PI}</p>
-          <h2 className="text-3xl font-medium leading-tight tracking-tight">{pi.name}</h2>
+        <div>
+          <h3 id="pi-title" className="text-2xl">
+            {pi.name}
+          </h3>
           <p className="text-muted-foreground">{pi.role}</p>
           {m && (
             <p className="text-sm text-muted-foreground">
               Google Scholar: {m.googleScholarCitations.toLocaleString('en-US')} citations, h-index {m.googleScholarHIndex}
             </p>
           )}
-        </div>
-        {pi.bio && <p className="max-w-prose leading-relaxed text-foreground/90 text-pretty">{pi.bio}</p>}
-        {pi.interests && pi.interests.length > 0 && (
-          <ul className="flex flex-wrap gap-2" aria-label="Research interests">
-            {pi.interests.map((interest) => (
-              <li key={interest} className="rounded-full border px-3 py-1 text-sm text-foreground/85">
-                {interest}
-              </li>
-            ))}
-          </ul>
-        )}
+          {pi.bio && <p className="mt-4 max-w-3xl">{pi.bio}</p>}
+          {pi.interests && pi.interests.length > 0 && (
+            <p className="mt-3">
+              <span className="font-semibold">Research interests:</span> {pi.interests.join(', ')}.
+            </p>
+          )}
 
-        <details className="group/details rounded-2xl border bg-background">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/60 [&::-webkit-details-marker]:hidden">
-            Experience, awards and service
-            <ChevronDown className="size-4 transition-transform group-open/details:rotate-180" aria-hidden="true" />
-          </summary>
-          <div className="grid grid-cols-1 gap-6 border-t px-4 py-5 md:grid-cols-2">
-            {pi.experience && pi.experience.length > 0 && (
-              <div className="flex flex-col gap-3">
-                <h3 className="text-sm font-medium text-muted-foreground">Experience</h3>
-                <ol className="flex flex-col gap-3 border-l pl-4">
-                  {pi.experience.map((e) => (
-                    <li key={`${e.period}-${e.organization}`} className="flex flex-col text-sm">
-                      <span className="text-muted-foreground">{e.period}</span>
-                      <span>
-                        {e.role}, {e.organization}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
+          <details className="mt-4">
+            <summary className="link cursor-pointer">Experience, awards and service</summary>
+            <div className="mt-3 grid grid-cols-1 gap-6 md:grid-cols-2">
+              {pi.experience && pi.experience.length > 0 && (
+                <div>
+                  <h4 className="font-semibold">Experience</h4>
+                  <ul className="plain-list mt-1 text-[0.95rem]">
+                    {pi.experience.map((e) => (
+                      <li key={`${e.period}-${e.organization}`}>
+                        {e.role}, {e.organization} <span className="text-muted-foreground">({e.period})</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              <div className="flex flex-col gap-5">
+                {pi.awards && pi.awards.length > 0 && (
+                  <div>
+                    <h4 className="font-semibold">Awards</h4>
+                    <ul className="plain-list mt-1 text-[0.95rem]">
+                      {pi.awards.map((a) => (
+                        <li key={a}>{a}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {pi.administration && pi.administration.length > 0 && (
+                  <div>
+                    <h4 className="font-semibold">Service</h4>
+                    <ul className="plain-list mt-1 text-[0.95rem]">
+                      {pi.administration.map((a) => (
+                        <li key={a}>{a}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </div>
-            )}
-            <div className="flex flex-col gap-6">
-              {pi.awards && pi.awards.length > 0 && (
-                <div className="flex flex-col gap-3">
-                  <h3 className="text-sm font-medium text-muted-foreground">Awards</h3>
-                  <ul className="flex flex-col gap-2">
-                    {pi.awards.map((a) => (
-                      <li key={a} className="flex gap-2 text-sm leading-snug">
-                        <Award className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
-                        {a}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-              {pi.administration && pi.administration.length > 0 && (
-                <div className="flex flex-col gap-3">
-                  <h3 className="text-sm font-medium text-muted-foreground">Service</h3>
-                  <ul className="flex flex-col gap-1.5">
-                    {pi.administration.map((a) => (
-                      <li key={a} className="text-sm leading-snug text-foreground/85">
-                        {a}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
             </div>
-          </div>
-        </details>
+          </details>
+        </div>
       </div>
-    </article>
+    </section>
   )
 }
 
@@ -109,26 +92,20 @@ export function PeoplePage() {
     <>
       <PageHeader title="People" />
       <PageBody>
-        {principalInvestigator && <PiCard pi={principalInvestigator} />}
+        {principalInvestigator && <PiSection pi={principalInvestigator} />}
 
         {groups.map((group) => (
-          <section key={group} aria-labelledby={`group-${group}`} className="flex flex-col gap-6">
-            <BlockTitle>
-              <span id={`group-${group}`}>{GROUP_LABELS[group]}</span>
-            </BlockTitle>
-            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3" role="list">
+          <section key={group} aria-labelledby={`group-${group}`}>
+            <h2 id={`group-${group}`} className="section-title">
+              {GROUP_LABELS[group]}
+            </h2>
+            <ul className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5" role="list">
               {withPhotosFirst(people[group]).map((person) => (
-                <li key={person.id} className="flex items-center gap-4 rounded-2xl border bg-card p-4">
-                  <Avatar name={person.name} src={photoOf(person)} className="size-16 text-lg" />
-                  <div className="flex min-w-0 flex-col gap-0.5">
-                    <p className="text-lg font-medium leading-tight">{person.name}</p>
-                    <p className="text-sm text-muted-foreground">{person.role}</p>
-                    {hasProfileLinks(person) && (
-                      <div className="mt-1.5 flex gap-1.5">
-                        <ProfileLinks person={person} compact />
-                      </div>
-                    )}
-                  </div>
+                <li key={person.id} className="flex flex-col items-center text-center">
+                  <Avatar name={person.name} src={photoOf(person)} className="aspect-square w-full max-w-36 text-3xl" />
+                  <p className="mt-2 leading-snug font-semibold">{person.name}</p>
+                  <p className="text-sm leading-snug text-muted-foreground">{person.role}</p>
+                  {hasProfileLinks(person) && <ProfileLinks person={person} className="mt-1.5" />}
                 </li>
               ))}
             </ul>

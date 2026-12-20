@@ -1,7 +1,8 @@
 name: Build and deploy
 
 # Production (realm-bits/realm-bits.github.io) deploys only from a manual run with "deploy" ticked.
-# The staging mirror (realm-bits/realm-staging) and the 3D sandbox (realm-bits/realm-3d)
+# The staging mirror (realm-bits/realm-staging), the 3D sandbox (realm-bits/realm-3d)
+# and the classic-design preview (realm-bits/realm-classic)
 # deploy on every push to their main branch.
 
 on:
@@ -43,13 +44,13 @@ jobs:
         run: npm run build
 
       - name: Upload Pages artifact
-        if: (github.event_name == 'workflow_dispatch' && inputs.deploy) || (github.event_name == 'push' && (github.repository == 'realm-bits/realm-staging' || github.repository == 'realm-bits/realm-3d'))
+        if: (github.event_name == 'workflow_dispatch' && inputs.deploy) || (github.event_name == 'push' && (github.repository == 'realm-bits/realm-staging' || github.repository == 'realm-bits/realm-3d' || github.repository == 'realm-bits/realm-classic'))
         uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
   deploy:
-    if: (github.event_name == 'workflow_dispatch' && inputs.deploy) || (github.event_name == 'push' && (github.repository == 'realm-bits/realm-staging' || github.repository == 'realm-bits/realm-3d'))
+    if: (github.event_name == 'workflow_dispatch' && inputs.deploy) || (github.event_name == 'push' && (github.repository == 'realm-bits/realm-staging' || github.repository == 'realm-bits/realm-3d' || github.repository == 'realm-bits/realm-classic'))
     needs: build
     runs-on: ubuntu-latest
     permissions:

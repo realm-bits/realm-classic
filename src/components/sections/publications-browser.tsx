@@ -1,9 +1,4 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Check, ChevronDown, Code2, Copy, Database, ExternalLink, FileText, Quote, Search, Star } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { BibtexDialog } from '@/components/sections/bibtex-dialog'
-import { TagChips } from '@/components/ui/tag-chips'
 import {
   applicationOrder,
   datasets,
@@ -15,11 +10,9 @@ import {
 } from '@/data/realmData'
 import { FORTHCOMING, inArea, venueShort, yearLabel } from '@/lib/realm'
 import { href } from '@/lib/router'
-import { terrainStore } from '@/lib/terrain-store'
 import { useCopy } from '@/lib/use-copy'
 import { cn } from '@/lib/utils'
 
-const INITIAL_VISIBLE = 10
 const PRIMARY_VENUE_MIN_COUNT = 2
 
 type Indexed = Publication & { venueLabel: string; yearKey: string; haystack: string }
@@ -38,16 +31,7 @@ const indexed: readonly Indexed[] = [...publications]
       ...p,
       venueLabel,
       yearKey: yearLabel(p),
-      haystack: [
-        p.title,
-        p.venue,
-        venueLabel,
-        p.pillarTag,
-        p.secondaryPillarTag ?? '',
-        ...(p.applications ?? []),
-        p.abstract,
-        ...p.authors,
-      ]
+      haystack: [p.title, p.venue, venueLabel, p.pillarTag, p.secondaryPillarTag ?? '', ...(p.applications ?? []), p.abstract, ...p.authors]
         .join(' ')
         .toLowerCase(),
     }
@@ -94,40 +78,25 @@ function toggled<T>(set: Set<T>, value: T): Set<T> {
   return next
 }
 
-type FilterPillProps = {
-  label: string
-  active: boolean
-  onClick: () => void
-  count?: number
-}
-
-function FilterPill({ label, active, onClick, count }: FilterPillProps) {
-  const isAll = label === 'All'
+function Check({ label, checked, onChange, count }: { label: string; checked: boolean; onChange: () => void; count?: number }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={cn(
-        'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/60',
-        active
-          ? 'border-primary bg-primary text-primary-foreground'
-          : 'border-border bg-transparent text-foreground/85 hover:border-foreground/40 hover:text-foreground',
-      )}
-    >
-      {active && !isAll && <Check className="-ml-0.5 size-3.5" aria-hidden="true" />}
+    <label className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap">
+      <input type="checkbox" checked={checked} onChange={onChange} className="size-3.5 accent-[var(--link)]" />
       {label}
-      {count !== undefined && <span className={cn('text-xs', active ? 'opacity-70' : 'opacity-60')}>{count}</span>}
-    </button>
+      {count !== undefined && <span className="text-muted-foreground">({count})</span>}
+    </label>
   )
 }
 
 function FilterRow({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-2 sm:flex-row sm:items-start" role="group" aria-label={`Filter by ${label.toLowerCase()}`}>
-      <span className="w-24 shrink-0 pt-1.5 text-sm text-muted-foreground">{label}</span>
-      <div className="flex flex-wrap items-center gap-2">{children}</div>
-    </div>
+    <fieldset className="grid grid-cols-1 gap-1 sm:grid-cols-[6.5rem_1fr] sm:gap-3">
+      <legend className="sr-only">Filter by {label.toLowerCase()}</legend>
+      <span aria-hidden="true" className="font-semibold">
+        {label}
+      </span>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">{children}</div>
+    </fieldset>
   )
 }
 
@@ -135,6 +104,83 @@ function rankLabel(p: Publication): string | null {
   if (p.coreRank) return `CORE ${p.coreRank}`
   if (p.quartile) return p.quartile
   return null
+}
+
+/** A text link in square brackets, e.g. [PDF]. */
+function Bracket({ children, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement>) {
+  return (
+    <a {...props} className="link">
+      [{children}]
+    </a>
+  )
+}
+
+function BracketButton({ children, pressed, onClick, label }: { children: ReactNode; pressed: boolean; onClick: () => void; label: string }) {
+  return (
+    <button type="button" onClick={onClick} aria-expanded={pressed} aria-label={label} className="link cursor-pointer">
+      [{children}]
+    </button>
+  )
+}
+
+function PaperEntry({ p, highlighted }: { p: Indexed; highlighted: boolean }) {
+  const [open, setOpen] = useState<'abstract' | 'bibtex' | null>(null)
+  const { copiedKey, copy } = useCopy()
+  const rank = rankLabel(p)
+  const toggle = (what: 'abstract' | 'bibtex') => setOpen((o) => (o === what ? null : what))
+
+  return (
+    <li id={`pub-${p.id}`} className={cn('-mx-2 px-2 py-1 transition-colors duration-700', highlighted && 'bg-[#fff4c2]')}>
+      <p className="font-semibold leading-snug">{p.title}</p>
+      <p className="leading-snug">{p.authors.join(', ')}</p>
+      <p className="leading-snug text-muted-foreground">
+        <span className="italic">{p.venue}</span>
+        {rank && <span title={p.coreRank ? 'CORE conference ranking' : 'Journal quartile'}> ({rank})</span>}
+      </p>
+      <p className="mt-0.5 flex flex-wrap gap-x-2 text-[0.95rem]">
+        {p.pdfUrl && (
+          <Bracket href={p.pdfUrl} target="_blank" rel="noopener noreferrer" aria-label={`PDF of ${p.title}`}>
+            PDF
+          </Bracket>
+        )}
+        {p.pageUrl && (
+          <Bracket href={p.pageUrl} target="_blank" rel="noopener noreferrer" aria-label={`Publisher page for ${p.title}`}>
+            Paper
+          </Bracket>
+        )}
+        {p.codeUrl && (
+          <Bracket href={p.codeUrl} target="_blank" rel="noopener noreferrer" aria-label={`Code for ${p.title}`}>
+            Code
+          </Bracket>
+        )}
+        {datasetPaperIds.has(p.id) && (
+          <Bracket href={href('resources')} aria-label={`Dataset from ${p.title}`}>
+            Dataset
+          </Bracket>
+        )}
+        {p.abstract && (
+          <BracketButton pressed={open === 'abstract'} onClick={() => toggle('abstract')} label={`Abstract of ${p.title}`}>
+            Abstract
+          </BracketButton>
+        )}
+        <BracketButton pressed={open === 'bibtex'} onClick={() => toggle('bibtex')} label={`BibTeX citation for ${p.title}`}>
+          BibTeX
+        </BracketButton>
+      </p>
+      {open === 'abstract' && <p className="mt-2 mb-1 max-w-3xl border-l-2 pl-3 text-[0.95rem] text-foreground/90">{p.abstract}</p>}
+      {open === 'bibtex' && (
+        <div className="mt-2 mb-1">
+          <pre className="overflow-x-auto border bg-muted p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap">{p.bibtex}</pre>
+          <button type="button" className="plain-button mt-1.5" onClick={() => copy(p.id, p.bibtex)}>
+            {copiedKey === p.id ? 'Copied' : 'Copy BibTeX'}
+          </button>
+          <span className="sr-only" aria-live="polite">
+            {copiedKey === p.id ? 'BibTeX copied to clipboard' : ''}
+          </span>
+        </div>
+      )}
+    </li>
+  )
 }
 
 type PublicationsBrowserProps = {
@@ -153,11 +199,7 @@ export function PublicationsBrowser({ area: areaSlug, application: applicationPa
   const [years, setYears] = useState<Set<string>>(() => new Set())
   const [venues, setVenues] = useState<Set<string>>(() => new Set())
   const [showAllVenues, setShowAllVenues] = useState(false)
-  const [expanded, setExpanded] = useState(false)
-  const [citing, setCiting] = useState<Publication | null>(null)
   const [focusId, setFocusId] = useState<string | null>(null)
-  const [hoverId, setHoverId] = useState<string | null>(null)
-  const { copiedKey, copy } = useCopy()
 
   const filtered = useMemo(() => {
     const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
@@ -171,20 +213,12 @@ export function PublicationsBrowser({ area: areaSlug, application: applicationPa
     })
   }, [query, areas, applications, years, venues])
 
-  const hasFilters = query !== '' || areas.size > 0 || applications.size > 0 || years.size > 0 || venues.size > 0
-  const visible = expanded || hasFilters ? filtered : filtered.slice(0, INITIAL_VISIBLE)
-  const hiddenCount = filtered.length - visible.length
+  const byYear = useMemo(
+    () => yearOptions.map((y) => ({ year: y, papers: filtered.filter((p) => p.yearKey === y) })).filter((g) => g.papers.length > 0),
+    [filtered],
+  )
 
-  // Keep the terrain in step: listed papers keep their pins, the hovered (or top) one pulses.
-  const activeId =
-    (hoverId && filtered.some((p) => p.id === hoverId) ? hoverId : null) ?? focusId ?? filtered[0]?.id ?? null
-  useEffect(() => {
-    terrainStore.set({ visiblePubIds: new Set(filtered.map((p) => p.id)) })
-  }, [filtered])
-  useEffect(() => {
-    terrainStore.set({ activePubId: activeId })
-  }, [activeId])
-  useEffect(() => () => terrainStore.set({ visiblePubIds: null, activePubId: null }), [])
+  const hasFilters = query !== '' || areas.size > 0 || applications.size > 0 || years.size > 0 || venues.size > 0
 
   const clearFilters = useCallback(() => {
     setQuery('')
@@ -203,309 +237,106 @@ export function PublicationsBrowser({ area: areaSlug, application: applicationPa
   }, [applicationParam])
 
   // Links elsewhere (home, news, research) open #/publications?paper=<id>.
-  // Make sure the paper is listed (clear filters, expand), then scroll to it.
+  // Make sure the paper is listed (clear filters), then scroll to it.
   useEffect(() => {
     if (!paper || !indexed.some((p) => p.id === paper)) return
     clearFilters()
-    setExpanded(true)
     setFocusId(paper)
   }, [paper, clearFilters])
 
   useEffect(() => {
     if (!focusId) return
     const frame = requestAnimationFrame(() => {
-      document.getElementById(`pub-${focusId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      document.getElementById(`pub-${focusId}`)?.scrollIntoView({ block: 'center' })
     })
-    const timer = window.setTimeout(() => setFocusId(null), 2400)
+    const timer = window.setTimeout(() => setFocusId(null), 2500)
     return () => {
       cancelAnimationFrame(frame)
       window.clearTimeout(timer)
     }
   }, [focusId])
 
-  const venueList =
-    showAllVenues || secondaryVenues.some((v) => venues.has(v.label)) ? venueOptions : primaryVenues
+  const venueList = showAllVenues || secondaryVenues.some((v) => venues.has(v.label)) ? venueOptions : primaryVenues
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-4 rounded-2xl border bg-card p-4 md:p-5">
-        <div className="relative">
-          <Search
-            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <label htmlFor="publication-search" className="sr-only">
-            Search publications
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-3 border bg-muted p-4 text-[0.95rem]">
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
+          <label htmlFor="publication-search" className="font-semibold sm:w-[6.5rem] sm:shrink-0">
+            Search
           </label>
-          <Input
+          <input
             id="publication-search"
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by title, author, venue or keyword"
-            className="h-11 rounded-full bg-background pl-10"
+            placeholder="Title, author, venue or keyword"
+            className="w-full max-w-md border border-input bg-white px-2 py-1.5"
             autoComplete="off"
           />
         </div>
-
-        <div className="flex flex-col gap-3">
-          <p className="text-sm text-muted-foreground">You can pick more than one option in each row.</p>
-          <FilterRow label="Area">
-            <FilterPill label="All" active={areas.size === 0} onClick={() => setAreas(new Set())} />
-            {researchPillars.map((p) => (
-              <FilterPill key={p.id} label={p.title} active={areas.has(p.tag)} onClick={() => setAreas((s) => toggled(s, p.tag))} />
-            ))}
-          </FilterRow>
-          <FilterRow label="Application">
-            <FilterPill label="All" active={applications.size === 0} onClick={() => setApplications(new Set())} />
-            {applicationOptions.map((a) => (
-              <FilterPill
-                key={a.label}
-                label={a.label}
-                count={a.count}
-                active={applications.has(a.label)}
-                onClick={() => setApplications((s) => toggled(s, a.label))}
-              />
-            ))}
-          </FilterRow>
-          <FilterRow label="Year">
-            <FilterPill label="All" active={years.size === 0} onClick={() => setYears(new Set())} />
-            {yearOptions.map((y) => (
-              <FilterPill key={y} label={y} active={years.has(y)} onClick={() => setYears((s) => toggled(s, y))} />
-            ))}
-          </FilterRow>
-          <FilterRow label="Venue">
-            <FilterPill label="All" active={venues.size === 0} onClick={() => setVenues(new Set())} />
-            {venueList.map((v) => (
-              <FilterPill
-                key={v.label}
-                label={v.label}
-                count={v.count}
-                active={venues.has(v.label)}
-                onClick={() => setVenues((s) => toggled(s, v.label))}
-              />
-            ))}
-            {secondaryVenues.length > 0 && venueList.length !== venueOptions.length && (
-              <button
-                type="button"
-                onClick={() => setShowAllVenues(true)}
-                className="h-8 rounded-full px-2 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-              >
-                +{secondaryVenues.length} more
-              </button>
-            )}
-            {showAllVenues && (
-              <button
-                type="button"
-                onClick={() => setShowAllVenues(false)}
-                className="h-8 rounded-full px-2 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-              >
-                Fewer
-              </button>
-            )}
-          </FilterRow>
-        </div>
-      </div>
-
-      <div className="flex items-center justify-between text-sm text-muted-foreground">
-        <p aria-live="polite">
-          {filtered.length} {filtered.length === 1 ? 'paper' : 'papers'}
-          {hasFilters && ` of ${indexed.length}`}
+        <FilterRow label="Area">
+          {researchPillars.map((p) => (
+            <Check key={p.id} label={p.title} checked={areas.has(p.tag)} onChange={() => setAreas((s) => toggled(s, p.tag))} />
+          ))}
+        </FilterRow>
+        <FilterRow label="Application">
+          {applicationOptions.map((a) => (
+            <Check
+              key={a.label}
+              label={a.label}
+              count={a.count}
+              checked={applications.has(a.label)}
+              onChange={() => setApplications((s) => toggled(s, a.label))}
+            />
+          ))}
+        </FilterRow>
+        <FilterRow label="Year">
+          {yearOptions.map((y) => (
+            <Check key={y} label={y} checked={years.has(y)} onChange={() => setYears((s) => toggled(s, y))} />
+          ))}
+        </FilterRow>
+        <FilterRow label="Venue">
+          {venueList.map((v) => (
+            <Check key={v.label} label={v.label} count={v.count} checked={venues.has(v.label)} onChange={() => setVenues((s) => toggled(s, v.label))} />
+          ))}
+          {secondaryVenues.length > 0 && venueList.length !== venueOptions.length && (
+            <button type="button" onClick={() => setShowAllVenues(true)} className="link cursor-pointer">
+              {secondaryVenues.length} more
+            </button>
+          )}
+          {showAllVenues && (
+            <button type="button" onClick={() => setShowAllVenues(false)} className="link cursor-pointer">
+              fewer
+            </button>
+          )}
+        </FilterRow>
+        <p className="flex flex-wrap items-center gap-x-3 text-muted-foreground" aria-live="polite">
+          Showing {filtered.length} of {indexed.length} papers.
+          {hasFilters && (
+            <button type="button" onClick={clearFilters} className="link cursor-pointer">
+              Clear all filters
+            </button>
+          )}
         </p>
-        {hasFilters && (
-          <Button variant="ghost" size="sm" onClick={clearFilters}>
-            Clear filters
-          </Button>
-        )}
       </div>
 
       {filtered.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed py-16 text-center">
-          <p className="text-lg">No papers match</p>
-          <p className="text-sm text-muted-foreground">Try a different search or clear the filters.</p>
-        </div>
+        <p>No papers match. Try a different search or clear the filters.</p>
       ) : (
-        <div className="overflow-hidden rounded-2xl border bg-card">
-          <div
-            aria-hidden="true"
-            className="hidden grid-cols-[1fr_4.5rem_7.5rem_5.5rem] gap-4 border-b px-5 py-3 text-sm text-muted-foreground md:grid"
-          >
-            <span>Paper</span>
-            <span>Year</span>
-            <span>Venue</span>
-            <span>Ranking</span>
-          </div>
-          <ol className="flex flex-col divide-y">
-            {visible.map((p) => {
-              const isActive = p.id === activeId
-              const rank = rankLabel(p)
-              return (
-                <li
-                  key={p.id}
-                  id={`pub-${p.id}`}
-                  onMouseEnter={() => setHoverId(p.id)}
-                  onFocus={() => setHoverId(p.id)}
-                  className={cn(
-                    'relative grid scroll-mt-28 grid-cols-1 gap-3 px-5 py-5 transition-colors duration-300 md:grid-cols-[1fr_4.5rem_7.5rem_5.5rem] md:gap-4 md:py-6',
-                    focusId === p.id ? 'bg-accent/15' : 'hover:bg-foreground/[0.03]',
-                  )}
-                >
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      'absolute inset-y-0 left-0 w-0.5 bg-accent transition-opacity duration-300',
-                      isActive ? 'opacity-100' : 'opacity-0',
-                    )}
-                  />
-
-                  <div className="flex min-w-0 flex-col gap-2.5">
-                    {/* Meta line for phones, where the side columns collapse. */}
-                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground md:hidden">
-                      <span className="text-foreground/90">{p.venueLabel}</span>
-                      {p.venueLabel !== p.yearKey && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span>{p.yearKey}</span>
-                        </>
-                      )}
-                      {rank && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span>{rank}</span>
-                        </>
-                      )}
-                    </p>
-                    <h3 className="text-lg leading-snug font-medium tracking-tight text-pretty">
-                      {p.featured && (
-                        <Star className="mr-1.5 inline size-3.5 -translate-y-0.5 fill-accent text-accent" aria-label="Featured" />
-                      )}
-                      {p.title}
-                    </h3>
-                    <p className="text-sm leading-relaxed text-muted-foreground">
-                      {p.authors.join(', ')}
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                      <span className="italic">{p.venue}</span>
-                    </p>
-                    <TagChips area={p.pillarTag} secondArea={p.secondaryPillarTag} applications={p.applications} />
-
-                    {p.abstract && (
-                    <details className="group text-sm">
-                      <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/60 [&::-webkit-details-marker]:hidden">
-                        <ChevronDown className="size-3.5 transition-transform group-open:rotate-180" aria-hidden="true" />
-                        Abstract
-                      </summary>
-                      <p className="mt-2 max-w-prose leading-relaxed text-foreground/85">{p.abstract}</p>
-                    </details>
-                    )}
-
-                    <div className="flex flex-wrap items-center gap-2 pt-1">
-                      {p.pdfUrl && (
-                        <Button
-                          variant="outline"
-                          size="xs"
-                          className="rounded-full"
-                          nativeButton={false}
-                          render={<a href={p.pdfUrl} target="_blank" rel="noopener noreferrer" aria-label={`PDF of ${p.title}`} />}
-                        >
-                          <FileText data-icon="inline-start" />
-                          PDF
-                        </Button>
-                      )}
-                      {p.pageUrl && (
-                        <Button
-                          variant="outline"
-                          size="xs"
-                          className="rounded-full"
-                          nativeButton={false}
-                          render={
-                            <a href={p.pageUrl} target="_blank" rel="noopener noreferrer" aria-label={`Publisher page for ${p.title}`} />
-                          }
-                        >
-                          <ExternalLink data-icon="inline-start" />
-                          Paper
-                        </Button>
-                      )}
-                      {p.codeUrl && (
-                        <Button
-                          variant="outline"
-                          size="xs"
-                          className="rounded-full"
-                          nativeButton={false}
-                          render={<a href={p.codeUrl} target="_blank" rel="noopener noreferrer" aria-label={`Code for ${p.title}`} />}
-                        >
-                          <Code2 data-icon="inline-start" />
-                          Code
-                        </Button>
-                      )}
-                      {datasetPaperIds.has(p.id) && (
-                        <Button
-                          variant="outline"
-                          size="xs"
-                          className="rounded-full"
-                          nativeButton={false}
-                          render={<a href={href('resources')} aria-label={`Dataset from ${p.title}`} />}
-                        >
-                          <Database data-icon="inline-start" />
-                          Dataset
-                        </Button>
-                      )}
-                      <Button
-                        variant="outline"
-                        size="xs"
-                        className="rounded-full"
-                        onClick={() => copy(p.id, p.bibtex)}
-                        aria-label={`Copy BibTeX citation for ${p.title}`}
-                      >
-                        {copiedKey === p.id ? <Check data-icon="inline-start" /> : <Copy data-icon="inline-start" />}
-                        {copiedKey === p.id ? 'Copied' : 'BibTeX'}
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="xs"
-                        className="rounded-full"
-                        onClick={() => setCiting(p)}
-                        aria-label={`View BibTeX citation for ${p.title}`}
-                      >
-                        <Quote data-icon="inline-start" />
-                        Cite
-                      </Button>
-                    </div>
-                  </div>
-
-                  <span className="hidden self-start pt-1 text-sm tabular-nums md:block">{p.yearKey}</span>
-                  <span className="hidden self-start pt-1 text-sm break-words md:block">{p.venueLabel === FORTHCOMING ? <span className="text-muted-foreground">—</span> : p.venueLabel}</span>
-                  <span className="hidden self-start pt-0.5 md:block">
-                    {rank ? (
-                      <span
-                        className="inline-flex rounded-full border px-2 py-0.5 text-xs whitespace-nowrap"
-                        title={p.coreRank ? 'CORE conference ranking' : 'Journal quartile'}
-                      >
-                        {rank}
-                      </span>
-                    ) : (
-                      <span className="text-sm text-muted-foreground">—</span>
-                    )}
-                  </span>
-                </li>
-              )
-            })}
-          </ol>
-        </div>
+        byYear.map((g) => (
+          <section key={g.year} aria-labelledby={`year-${g.year}`}>
+            <h2 id={`year-${g.year}`} className="section-title">
+              {g.year}
+            </h2>
+            <ol className="flex flex-col gap-4">
+              {g.papers.map((p) => (
+                <PaperEntry key={p.id} p={p} highlighted={focusId === p.id} />
+              ))}
+            </ol>
+          </section>
+        ))
       )}
-
-      {hiddenCount > 0 && (
-        <Button variant="outline" size="lg" className="h-11 self-center rounded-full px-5" onClick={() => setExpanded(true)}>
-          Show all {filtered.length} papers
-          <ChevronDown data-icon="inline-end" aria-hidden="true" />
-        </Button>
-      )}
-
-      <p className="sr-only" aria-live="polite">
-        {copiedKey ? 'BibTeX copied to clipboard' : ''}
-      </p>
-
-      <BibtexDialog publication={citing} onOpenChange={(open) => !open && setCiting(null)} />
     </div>
   )
 }

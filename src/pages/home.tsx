@@ -1,95 +1,30 @@
-import { ArrowRight } from 'lucide-react'
-import { NewsCards } from '@/components/news-list'
-import { BlockTitle, PageBody, pillChip, pillOutline, pillPrimary } from '@/components/ui/section-heading'
+import { newsByDate } from '@/components/news-list'
+import { BlockTitle, CONTAINER, PageBody } from '@/components/ui/section-heading'
 import { labMetadata, publications, researchPillars } from '@/data/realmData'
-import { CAMPUS_COORDS, assetUrl, venueShort, yearLabel } from '@/lib/realm'
+import { formatPartialDate, venueShort, yearLabel } from '@/lib/realm'
 import { href, paperHref } from '@/lib/router'
 import { cn } from '@/lib/utils'
-
-/** Shown only when WebGL is unavailable (html[data-terrain="off"]). */
-const HERO_FALLBACK = assetUrl('images/bits-pilani-clock-tower.webp')
 
 const recentPapers = [...publications]
   .filter((p) => p.year !== null)
   .sort((a, b) => (b.year ?? 0) - (a.year ?? 0) || Number(b.featured) - Number(a.featured))
-  .slice(0, 4)
+  .slice(0, 5)
 
-/**
- * Small terrain readout. LAT and LON are the campus; X and Y are filled in by the engine
- * (data-hud cells): they follow the ground point under the mouse while it is over the
- * hero and ease back to the view centre when it leaves.
- */
-function TerrainHud() {
-  const rows: Array<[string, string, string | null]> = [
-    ['LAT', CAMPUS_COORDS.lat, null],
-    ['LON', CAMPUS_COORDS.lon, null],
-    ['LOC', 'PILANI, IN', null],
-    ['X', '  0.00', 'x'],
-    ['Y', '  0.00', 'y'],
-  ]
+/** Navy title band, as on many university lab sites. */
+function Banner() {
   return (
-    <dl
-      aria-hidden="true"
-      className="terrain-only grid w-fit grid-cols-[2.25rem_auto] gap-x-3 gap-y-0.5 rounded-lg border bg-background/90 px-3 py-2.5 font-mono text-xs uppercase tracking-widest text-muted-foreground shadow-lg shadow-black/30 light:shadow-black/10 lg:absolute lg:top-28 lg:right-6"
-    >
-      {rows.map(([k, v, key]) => (
-        <div key={k} className="contents">
-          <dt>{k}</dt>
-          <dd className="text-right whitespace-pre text-foreground tabular-nums" data-hud={key ?? undefined}>
-            {v}
-          </dd>
-        </div>
-      ))}
-    </dl>
-  )
-}
-
-function Hero() {
-  return (
-    <section data-hud-zone className="relative isolate flex min-h-[88svh] flex-col overflow-hidden">
-      {/* No-WebGL fallback: the campus photo under a navy tint. */}
-      <div aria-hidden="true" className="terrain-fallback pointer-events-none absolute inset-0 -z-10">
-        <div
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat grayscale-[35%]"
-          style={{ backgroundImage: `url("${HERO_FALLBACK}")` }}
-        />
-        <div className="absolute inset-0 bg-background/85" />
-      </div>
-      {/* Near-solid behind the text on the left; the terrain stays visible on the right. */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10 bg-[color-mix(in_oklab,var(--background)_80%,transparent)] md:bg-transparent md:bg-[linear-gradient(90deg,var(--background)_0%,color-mix(in_oklab,var(--background)_90%,transparent)_38%,color-mix(in_oklab,var(--background)_35%,transparent)_62%,transparent_85%)]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-32 bg-linear-to-b from-transparent to-background"
-      />
-
-      <div className="relative mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center gap-7 px-6 pt-36 pb-20">
-        <TerrainHud />
-        <p className="text-sm text-muted-foreground">
+    <section className="bg-navy text-white">
+      <div className={cn(CONTAINER, 'py-12 md:py-14')}>
+        <h1 className="text-3xl leading-tight text-white md:text-[2.6rem]">Reasoning Engines and Learning Machines</h1>
+        <p className="mt-2 text-lg text-white/80">
           {labMetadata.department}, {labMetadata.institution}
         </p>
-        <h1 className="max-w-4xl text-5xl font-medium leading-[1.02] tracking-[-0.04em] text-balance sm:text-6xl md:text-7xl">
-          Reasoning Engines <span className="text-accent">&amp;</span> Learning Machines
-        </h1>
-        <p className="max-w-xl text-lg leading-relaxed text-foreground/90 text-pretty">
-          REALM is an AI research group led by Prof. Pratik Narang. Our research covers natural
-          language processing, computer vision and multimodal learning, security and digital forensics,
-          and reinforcement learning and trustworthy AI. We work with government and industry partners
-          on problems in cybersecurity, law enforcement, public safety and customer feedback analysis.
+        <p className="mt-6 max-w-3xl text-[1.05rem] leading-relaxed text-white/95">
+          REALM is an AI research group led by Prof. Pratik Narang. Our research covers natural language
+          processing, computer vision and multimodal learning, security and digital forensics, and
+          reinforcement learning and trustworthy AI. We work with government and industry partners on problems
+          in cybersecurity, law enforcement, public safety and customer feedback analysis.
         </p>
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <a href={href('publications')} className={pillPrimary}>
-            Publications
-            <span className={pillChip}>
-              <ArrowRight className="size-4" aria-hidden="true" />
-            </span>
-          </a>
-          <a href={href('research')} className={pillOutline}>
-            Research areas
-          </a>
-        </div>
       </div>
     </section>
   )
@@ -98,72 +33,83 @@ function Hero() {
 export function HomePage() {
   return (
     <>
-      <Hero />
+      <Banner />
       <PageBody>
-        <section aria-labelledby="home-news" className="flex flex-col gap-6">
+        <section aria-labelledby="home-news">
           <BlockTitle link={{ href: href('news'), label: 'All news' }}>
-            <span id="home-news">Latest news</span>
+            <span id="home-news">News</span>
           </BlockTitle>
-          <NewsCards limit={3} />
+          <ul className="plain-list">
+            {newsByDate.slice(0, 6).map((item) => (
+              <li key={item.id}>
+                <span className="text-muted-foreground">{formatPartialDate(item.date)}:</span> {item.title}
+                {item.link && (
+                  <>
+                    {' '}
+                    <a href={item.link.href} target="_blank" rel="noopener noreferrer" className="link">
+                      [{item.link.label}]
+                    </a>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
         </section>
 
-        <section aria-labelledby="home-research" className="flex flex-col gap-6">
+        <section aria-labelledby="home-research">
           <BlockTitle link={{ href: href('research'), label: 'More on our research' }}>
             <span id="home-research">Research areas</span>
           </BlockTitle>
-          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2" role="list">
+          <dl className="flex flex-col gap-4">
             {researchPillars.map((p) => (
-              <li key={p.id}>
-                <a
-                  href={href('research', { area: p.slug })}
-                  className="group flex h-full flex-col gap-2 rounded-2xl border bg-card p-6 transition-colors hover:border-foreground/30"
-                >
-                  <h3 className="flex items-center justify-between gap-3 text-lg font-medium">
+              <div key={p.id}>
+                <dt>
+                  <a href={href('research', { area: p.slug })} className="link font-semibold">
                     {p.title}
-                    <ArrowRight
-                      className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
-                      aria-hidden="true"
-                    />
-                  </h3>
-                  <p className="line-clamp-3 text-sm leading-relaxed text-muted-foreground">{p.summary}</p>
-                </a>
-              </li>
+                  </a>
+                </dt>
+                <dd className="text-foreground/90">{p.summary}</dd>
+              </div>
             ))}
-          </ul>
+          </dl>
         </section>
 
-        <section aria-labelledby="home-papers" className="flex flex-col gap-6">
+        <section aria-labelledby="home-papers">
           <BlockTitle link={{ href: href('publications'), label: 'All publications' }}>
-            <span id="home-papers">Recent papers</span>
+            <span id="home-papers">Recent publications</span>
           </BlockTitle>
-          <ul className="flex flex-col" role="list">
-            {recentPapers.map((p, i) => (
-              <li key={p.id} className={cn('flex flex-col gap-1.5 py-5', i > 0 && 'border-t')}>
-                <a href={paperHref(p.id)} className="text-lg font-medium leading-snug hover:underline hover:underline-offset-4">
+          <ul className="plain-list">
+            {recentPapers.map((p) => (
+              <li key={p.id}>
+                <a href={paperHref(p.id)} className="font-semibold hover:underline">
                   {p.title}
                 </a>
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                  {p.authors.join(', ')}
-                </p>
-                <p className="text-sm text-foreground/80">
+                <br />
+                <span>{p.authors.join(', ')}</span>
+                <br />
+                <span className="text-muted-foreground italic">
                   {venueShort(p)} {yearLabel(p)}
-                </p>
+                </span>
               </li>
             ))}
           </ul>
         </section>
 
-        <section className="flex flex-col items-start gap-4 rounded-2xl border bg-card p-6 md:flex-row md:items-center md:justify-between md:p-8">
-          <div className="flex flex-col gap-1">
-            <h2 className="text-xl font-medium">Want to work with us?</h2>
-            <p className="text-muted-foreground">Get in touch about our research or working together.</p>
-          </div>
-          <a href={href('contact')} className={pillPrimary}>
-            Contact us
-            <span className={pillChip}>
-              <ArrowRight className="size-4" aria-hidden="true" />
-            </span>
-          </a>
+        <section aria-labelledby="home-contact">
+          <BlockTitle>
+            <span id="home-contact">Working with us</span>
+          </BlockTitle>
+          <p>
+            We welcome enquiries from prospective students, researchers and partners. Please see the{' '}
+            <a href={href('contact')} className="link">
+              contact page
+            </a>{' '}
+            or write to{' '}
+            <a href={`mailto:${labMetadata.contactEmail}`} className="link">
+              {labMetadata.contactEmail}
+            </a>
+            .
+          </p>
         </section>
       </PageBody>
     </>

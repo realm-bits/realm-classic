@@ -1,204 +1,129 @@
-import { useEffect, useRef, useState } from 'react'
-import { ArrowRight } from 'lucide-react'
-import { PillarDiagram } from '@/components/diagrams'
-import { PageHeader, pillChip, pillPrimary } from '@/components/ui/section-heading'
+import { useEffect } from 'react'
+import { PageBody, PageHeader } from '@/components/ui/section-heading'
 import { applicationOrder, projects, publications, researchPillars } from '@/data/realmData'
 import { inArea } from '@/lib/realm'
 import { href, paperHref } from '@/lib/router'
-import { cn } from '@/lib/utils'
 
-/**
- * Research areas, laid out as in the first 3D design: a list of areas on the left and a
- * panel on the right with the selected area's diagram, topics, papers and projects.
- * Cards and panel are solid so the text stays readable; the terrain only shows in the
- * margin on the right.
- */
-export function ResearchPage({ area }: { area: string | null }) {
-  const [activeId, setActiveId] = useState(() => (researchPillars.find((p) => p.slug === area) ?? researchPillars[0]).id)
-  const panelRef = useRef<HTMLDivElement>(null)
-  const listRef = useRef<HTMLDivElement>(null)
-
-  // Links such as #/research?area=computer-vision open the page with that area selected.
-  useEffect(() => {
-    const match = researchPillars.find((p) => p.slug === area)
-    if (!match) return
-    setActiveId(match.id)
-    const frame = requestAnimationFrame(() => listRef.current?.scrollIntoView({ block: 'start' }))
-    return () => cancelAnimationFrame(frame)
-  }, [area])
-
-  const active = researchPillars.find((p) => p.id === activeId) ?? researchPillars[0]
+/** One research area: summary, topics, applications, selected papers and projects. */
+function Area({ pillar }: { pillar: (typeof researchPillars)[number] }) {
   // Papers whose main or second area is this one; main-area papers lead the selection.
-  const papers = publications.filter((p) => inArea(p, active.tag))
+  const papers = publications.filter((p) => inArea(p, pillar.tag))
   const selected = [...papers]
     .sort(
       (a, b) =>
-        Number(b.pillarTag === active.tag) - Number(a.pillarTag === active.tag) ||
+        Number(b.pillarTag === pillar.tag) - Number(a.pillarTag === pillar.tag) ||
         Number(b.featured) - Number(a.featured) ||
         (b.year ?? 9999) - (a.year ?? 9999),
     )
     .slice(0, 3)
-  const related = projects.filter((p) => inArea(p, active.tag))
+  const related = projects.filter((p) => inArea(p, pillar.tag))
   const applications = applicationOrder
-    .map((label) => ({
-      label,
-      count: papers.filter((p) => p.applications?.includes(label)).length,
-      inProject: related.some((p) => p.applications.includes(label)),
-    }))
-    .filter((a) => a.count > 0 || a.inProject)
+    .map((label) => ({ label, count: papers.filter((p) => p.applications?.includes(label)).length }))
+    .filter((a) => a.count > 0)
 
-  const select = (id: string) => {
-    setActiveId(id)
-    // On narrow screens the panel sits below the list, so bring it into view.
-    if (window.matchMedia('(max-width: 1023px)').matches) {
-      setTimeout(() => panelRef.current?.scrollIntoView({ block: 'start' }), 30)
-    }
-  }
+  return (
+    <section id={pillar.slug} aria-labelledby={`${pillar.slug}-title`}>
+      <h2 id={`${pillar.slug}-title`} className="section-title">
+        {pillar.title}
+      </h2>
+      <p className="max-w-3xl">{pillar.summary}</p>
+
+      <dl className="mt-4 flex flex-col gap-3">
+        <div>
+          <dt className="font-semibold">Topics</dt>
+          <dd>{pillar.legacyThemes.join('; ')}.</dd>
+        </div>
+        {applications.length > 0 && (
+          <div>
+            <dt className="font-semibold">Applications</dt>
+            <dd>
+              {applications.map((a, i) => (
+                <span key={a.label}>
+                  {i > 0 && '; '}
+                  <a href={href('publications', { area: pillar.slug, application: a.label })} className="link">
+                    {a.label}
+                  </a>{' '}
+                  <span className="text-muted-foreground">({a.count})</span>
+                </span>
+              ))}
+            </dd>
+          </div>
+        )}
+        {selected.length > 0 && (
+          <div>
+            <dt className="font-semibold">Selected papers</dt>
+            <dd>
+              <ul className="plain-list mt-1">
+                {selected.map((p) => (
+                  <li key={p.id}>
+                    <a href={paperHref(p.id)} className="link">
+                      {p.title}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </dd>
+          </div>
+        )}
+        {related.length > 0 && (
+          <div>
+            <dt className="font-semibold">Projects</dt>
+            <dd>
+              <ul className="plain-list mt-1">
+                {related.map((p) => (
+                  <li key={p.id}>
+                    <a href={href('projects')} className="link">
+                      {p.title}
+                    </a>
+                    <span className="text-muted-foreground">
+                      {' '}
+                      ({p.agency}
+                      {p.status === 'completed' && ', completed'})
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </dd>
+          </div>
+        )}
+      </dl>
+
+      <p className="mt-4">
+        <a href={href('publications', { area: pillar.slug })} className="link">
+          All {papers.length} papers in this area
+        </a>
+      </p>
+    </section>
+  )
+}
+
+export function ResearchPage({ area }: { area: string | null }) {
+  // Links such as #/research?area=computer-vision scroll to that area.
+  useEffect(() => {
+    if (!area) return
+    const frame = requestAnimationFrame(() => document.getElementById(area)?.scrollIntoView({ block: 'start' }))
+    return () => cancelAnimationFrame(frame)
+  }, [area])
 
   return (
     <>
       <PageHeader title="Research" />
-      <div className="relative isolate">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 -z-10 bg-background lg:bg-transparent lg:bg-[linear-gradient(90deg,var(--background)_0%,var(--background)_46%,color-mix(in_oklab,var(--background)_70%,transparent)_70%,color-mix(in_oklab,var(--background)_45%,transparent)_100%)]"
-        />
-        <div
-          ref={listRef}
-          className="mx-auto grid max-w-6xl scroll-mt-24 grid-cols-1 items-start gap-10 px-6 pt-4 pb-24 lg:grid-cols-[5fr_6fr] lg:gap-12"
-        >
-          <div className="flex flex-col gap-3">
-            <h2 className="px-1 text-sm text-muted-foreground">Research areas</h2>
-            <ul className="flex flex-col gap-3" role="list">
-              {researchPillars.map((pillar, index) => {
-                const isActive = pillar.id === activeId
-                return (
-                  <li key={pillar.id}>
-                    <div
-                      className={cn(
-                        'relative flex flex-col gap-3 rounded-2xl border bg-card p-5 transition-colors duration-200 has-[button:focus-visible]:ring-3 has-[button:focus-visible]:ring-ring/60',
-                        isActive ? 'border-accent/70' : 'hover:border-foreground/30',
-                      )}
-                    >
-                      <div className="flex min-w-0 items-baseline gap-3">
-                        <span className="w-3 text-sm text-muted-foreground tabular-nums" aria-hidden="true">
-                          {index + 1}
-                        </span>
-                        <span
-                          aria-hidden="true"
-                          className={cn('size-2 shrink-0 -translate-y-px rounded-full transition-colors', isActive ? 'bg-accent' : 'bg-muted-foreground/50')}
-                        />
-                        <h3 className="min-w-0 text-lg font-medium leading-snug tracking-tight">
-                          <button
-                            type="button"
-                            onClick={() => select(pillar.id)}
-                            aria-pressed={isActive}
-                            aria-controls="area-detail"
-                            className="text-left outline-none after:absolute after:inset-0 after:rounded-2xl after:content-['']"
-                          >
-                            {pillar.title}
-                          </button>
-                        </h3>
-                      </div>
-                      <p className={cn('pl-8 text-sm leading-relaxed text-foreground/85', !isActive && 'line-clamp-2')}>{pillar.summary}</p>
-                    </div>
-                  </li>
-                )
-              })}
-            </ul>
-          </div>
-
-          <div
-            id="area-detail"
-            ref={panelRef}
-            className="flex scroll-mt-24 flex-col gap-6 rounded-3xl border bg-card p-4 shadow-xl shadow-black/30 md:p-6 lg:sticky lg:top-28"
-          >
-            <PillarDiagram key={active.id} tag={active.tag} className="hidden animate-in fade-in duration-500 sm:block" />
-
-            <div className="flex flex-col gap-5 px-1 pb-1">
-              <h2 className="text-2xl font-medium leading-tight tracking-tight">{active.title}</h2>
-
-              <div className="flex flex-col gap-2">
-                <h3 className="text-sm text-muted-foreground">Topics</h3>
-                <ul className="flex flex-wrap gap-2">
-                  {active.legacyThemes.map((theme) => (
-                    <li key={theme} className="rounded-full border px-3 py-1 text-sm text-foreground/90">
-                      {theme}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              {applications.length > 0 && (
-                <div className="flex flex-col gap-2">
-                  <h3 className="text-sm text-muted-foreground">Applications</h3>
-                  <ul className="flex flex-wrap gap-2">
-                    {applications.map((a) => (
-                      <li key={a.label}>
-                        {a.count > 0 ? (
-                          <a
-                            href={href('publications', { area: active.slug, application: a.label })}
-                            className="inline-flex items-center gap-1.5 rounded-full bg-foreground/[0.07] px-3 py-1 text-sm text-foreground/90 transition-colors hover:bg-foreground/[0.12]"
-                            aria-label={`${a.label}: ${a.count} ${a.count === 1 ? 'paper' : 'papers'}`}
-                          >
-                            {a.label}
-                            <span className="text-xs text-muted-foreground">{a.count}</span>
-                          </a>
-                        ) : (
-                          <span className="inline-flex rounded-full bg-foreground/[0.07] px-3 py-1 text-sm text-foreground/90">
-                            {a.label}
-                          </span>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {selected.length > 0 && (
-                <div className="flex flex-col gap-3">
-                  <h3 className="text-sm text-muted-foreground">Selected papers</h3>
-                  <ul className="flex flex-col gap-2.5">
-                    {selected.map((p) => (
-                      <li key={p.id} className="flex gap-3 leading-snug">
-                        <span className="mt-2 size-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />
-                        <a href={paperHref(p.id)} className="hover:underline hover:underline-offset-4">
-                          {p.title}
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {related.length > 0 && (
-                <div className="flex flex-col gap-3">
-                  <h3 className="text-sm text-muted-foreground">Projects</h3>
-                  <ul className="flex flex-col gap-3">
-                    {related.map((p) => (
-                      <li key={p.id} className="flex flex-col gap-0.5 leading-snug">
-                        <a href={href('projects')} className="hover:underline hover:underline-offset-4">
-                          {p.title}
-                        </a>
-                        <span className="text-sm text-muted-foreground">{p.agency}{p.status === 'completed' && ' · Completed'}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              <div className="border-t pt-5">
-                <a href={href('publications', { area: active.slug })} className={pillPrimary}>
-                  All {papers.length} papers in this area
-                  <span className={pillChip}>
-                    <ArrowRight className="size-4" aria-hidden="true" />
-                  </span>
+      <PageBody>
+        <nav aria-label="Research areas" className="-mt-2">
+          <ul className="plain-list">
+            {researchPillars.map((p) => (
+              <li key={p.id}>
+                <a href={href('research', { area: p.slug })} className="link">
+                  {p.title}
                 </a>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        {researchPillars.map((p) => (
+          <Area key={p.id} pillar={p} />
+        ))}
+      </PageBody>
     </>
   )
 }

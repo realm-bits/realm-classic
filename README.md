@@ -2,7 +2,7 @@
 
 Website for REALM, an artificial intelligence research group in the Department of Computer Science and Information Systems at BITS Pilani.
 
-Single-page site built with Vite, React 19, TypeScript, and Tailwind CSS v4, using Base UI primitives and self-hosted Geist / Newsreader fonts.
+Single-page site built with Vite, React 19, TypeScript, and Tailwind CSS v4, in a plain, classic university-lab style (system fonts, light theme only).
 
 ## Development
 
@@ -20,8 +20,7 @@ npm run preview    # serve the production build
 All site content lives in [`src/data/realmData.ts`](src/data/realmData.ts): lab metadata and navigation, research pillars, publications (with BibTeX), projects, people, and news. Every section reads from it, so most updates are data-only.
 
 - **Team photos** go in `public/images/team/`. Set a person's `photoPath` to `images/team/<file>` and `isPlaceholderPhoto: false`. A `null` path (or a missing file) renders an initials avatar.
-- **Publications** appear in the browser automatically. Venue and year filter pills are derived from the data; `pdfUrl`, `pageUrl`, and `codeUrl` render as buttons when set.
-- **Pillar diagrams** are in `src/components/diagrams/`; `PillarDiagram` maps each `ResearchPillarTag` to its SVG, used by the Research Pillars and Projects sections.
+- **Publications** appear in the browser automatically. Venue and year filter checkboxes are derived from the data; `pdfUrl`, `pageUrl`, and `codeUrl` render as [PDF] / [Paper] / [Code] links when set.
 - Project summaries that still read "Draft placeholder" are hidden on the page until replaced.
 
 ## Project structure
@@ -31,7 +30,6 @@ src/
   App.tsx                    page composition
   data/realmData.ts          all lab content
   components/sections/       page sections (hero, pillars, projects, publications, team, news, join/contact)
-  components/diagrams/       animated pillar architecture SVGs
   components/ui/             Base UI–backed primitives (button, badge, dialog, input, avatar)
   lib/                       helpers (asset paths, venue labels, clipboard hook, cn)
   styles/globals.css         Tailwind theme tokens
