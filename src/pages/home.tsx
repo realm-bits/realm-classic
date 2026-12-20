@@ -82,8 +82,8 @@ function ResearchBand() {
         <AutoCarousel
           label="Research areas"
           tone="dark"
-          interval={5000}
-          itemClassName="basis-[88%] sm:basis-[calc(50%-0.625rem)] lg:basis-[calc((100%-2.5rem)/3)]"
+          speed={55}
+          itemClassName="w-[85cqw] sm:w-[calc(50cqw-0.625rem)] lg:w-[calc((100cqw-2.5rem)/3)]"
         >
           {researchPillars.map((p, i) => (
             <article
@@ -131,8 +131,8 @@ function PapersBand() {
         </BlockTitle>
         <AutoCarousel
           label="Recent papers"
-          interval={4000}
-          itemClassName="basis-[88%] sm:basis-[calc(50%-0.625rem)] lg:basis-[calc((100%-2.5rem)/3)]"
+          speed={55}
+          itemClassName="w-[85cqw] sm:w-[calc(50cqw-0.625rem)] lg:w-[calc((100cqw-2.5rem)/3)]"
         >
           {recentPapers.map((p) => {
             const rank = rankLabel(p)

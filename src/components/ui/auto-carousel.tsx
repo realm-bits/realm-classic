@@ -1,34 +1,51 @@
-import { Children, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Children, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
+const mod = (n: number, m: number) => ((n % m) + m) % m
+
 /**
- * A row of cards that moves along by itself, one card at a time, and wraps back to the
- * start. It stops while the mouse is over it, while a card has keyboard focus, after the
- * visitor touches it, while the tab is hidden, and when the visitor has asked for reduced
- * motion. The pause button stops it for good. Visitors can also swipe or use the arrows.
+ * A row of cards that glides to the left without stopping and loops round seamlessly:
+ * the cards are drawn twice, so the first card follows the last one with no jump back.
+ *
+ * It pauses while the mouse is over it or a card has keyboard focus, while a finger is
+ * on it (and lets the visitor drag it), and does not move by itself when the visitor
+ * has asked for reduced motion. The arrows move it one card; the pause button stops it.
  */
 export function AutoCarousel({
   label,
   children,
   itemClassName,
-  interval = 4500,
+  speed = 60,
   tone = 'light',
 }: {
   label: string
   children: ReactNode
-  /** Width of each card, e.g. 'basis-[85%] sm:basis-1/2 lg:basis-1/3'. */
+  /** Card width in container units, e.g. 'w-[88cqw] lg:w-[calc((100cqw-2.5rem)/3)]'. */
   itemClassName: string
-  interval?: number
+  /** Pixels per second. */
+  speed?: number
   tone?: 'light' | 'dark'
 }) {
+  const viewportRef = useRef<HTMLDivElement>(null)
   const trackRef = useRef<HTMLUListElement>(null)
-  const [stopped, setStopped] = useState(false)
-  const [held, setHeld] = useState(false)
-  const [reduced, setReduced] = useState(false)
-  const [active, setActive] = useState(0)
-  const [positions, setPositions] = useState(1)
   const items = Children.toArray(children)
+
+  const [stopped, setStopped] = useState(false)
+  const [reduced, setReduced] = useState(false)
+
+  // Mutable state the animation loop reads every frame.
+  const offset = useRef(0)
+  const loopWidth = useRef(0)
+  const stepWidth = useRef(0)
+  const hover = useRef(false)
+  const focus = useRef(false)
+  const touchHold = useRef(0) // timestamp until which a touch keeps it still
+  const drag = useRef<{ id: number; x: number; from: number; moved: boolean } | null>(null)
+  const suppressClick = useRef(false)
+  const glide = useRef<{ from: number; to: number; start: number } | null>(null)
+  const autoOn = useRef(true)
+  autoOn.current = !stopped && !reduced
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -38,57 +55,60 @@ export function AutoCarousel({
     return () => mq.removeEventListener('change', sync)
   }, [])
 
-  const step = useCallback(() => {
-    const track = trackRef.current
-    const first = track?.firstElementChild as HTMLElement | null
-    if (!track || !first) return 0
-    const gap = parseFloat(getComputedStyle(track).columnGap) || 0
-    return first.offsetWidth + gap
-  }, [])
-
-  const move = useCallback(
-    (dir: 1 | -1) => {
-      const track = trackRef.current
-      if (!track) return
-      const atEnd = track.scrollLeft + track.clientWidth >= track.scrollWidth - 4
-      const atStart = track.scrollLeft <= 4
-      const behavior: ScrollBehavior = reduced ? 'instant' : 'smooth'
-      if (dir === 1 && atEnd) track.scrollTo({ left: 0, behavior })
-      else if (dir === -1 && atStart) track.scrollTo({ left: track.scrollWidth, behavior })
-      else track.scrollBy({ left: dir * step(), behavior })
-    },
-    [reduced, step],
-  )
-
-  const running = !stopped && !held && !reduced
-  useEffect(() => {
-    if (!running) return
-    const id = window.setInterval(() => {
-      if (!document.hidden) move(1)
-    }, interval)
-    return () => window.clearInterval(id)
-  }, [running, interval, move])
-
-  // One dot per stop: which card is at the left edge, out of how many can be.
+  // Measure one full set of cards (the distance after which the row repeats).
   useEffect(() => {
     const track = trackRef.current
     if (!track) return
     const measure = () => {
-      const s = step()
-      if (!s) return
-      const stops = Math.round((track.scrollWidth - track.clientWidth) / s) + 1
-      setPositions(stops)
-      setActive(Math.min(stops - 1, Math.round(track.scrollLeft / s)))
+      const kids = track.children as HTMLCollectionOf<HTMLElement>
+      if (kids.length < items.length * 2) return
+      loopWidth.current = kids[items.length].offsetLeft - kids[0].offsetLeft
+      stepWidth.current = kids.length > 1 ? kids[1].offsetLeft - kids[0].offsetLeft : 0
     }
     measure()
     const ro = new ResizeObserver(measure)
     ro.observe(track)
-    track.addEventListener('scroll', measure, { passive: true })
-    return () => {
-      ro.disconnect()
-      track.removeEventListener('scroll', measure)
+    return () => ro.disconnect()
+  }, [items.length])
+
+  // The animation loop.
+  useEffect(() => {
+    let raf = 0
+    let last = performance.now()
+    const frame = (now: number) => {
+      const dt = Math.min(now - last, 50)
+      last = now
+      const g = glide.current
+      if (g) {
+        const p = Math.min(1, (now - g.start) / 450)
+        offset.current = g.from + (g.to - g.from) * (1 - (1 - p) ** 3)
+        if (p === 1) glide.current = null
+      } else if (autoOn.current && !hover.current && !focus.current && !drag.current && now > touchHold.current) {
+        offset.current += (speed * dt) / 1000
+      }
+      const w = loopWidth.current
+      if (trackRef.current && w > 0) {
+        trackRef.current.style.transform = `translate3d(${-mod(offset.current, w)}px,0,0)`
+      }
+      raf = requestAnimationFrame(frame)
     }
-  }, [items.length, step])
+    raf = requestAnimationFrame(frame)
+    return () => cancelAnimationFrame(raf)
+  }, [speed])
+
+  const move = (dir: 1 | -1) => {
+    const step = stepWidth.current
+    if (!step) return
+    // Snap to the next card edge in that direction.
+    const base = dir === 1 ? Math.floor(offset.current / step + 0.02) : Math.ceil(offset.current / step - 0.02)
+    const to = (base + dir) * step
+    if (reduced) {
+      offset.current = to
+      glide.current = null
+    } else {
+      glide.current = { from: offset.current, to, start: performance.now() }
+    }
+  }
 
   const dark = tone === 'dark'
   const ctl = cn(
@@ -98,31 +118,85 @@ export function AutoCarousel({
       : 'border-border bg-white text-navy hover:border-navy/40 focus-visible:ring-ring/60',
   )
 
-  return (
-    <div
-      role="region"
-      aria-roledescription="carousel"
-      aria-label={label}
-      className="flex flex-col gap-5"
-      onMouseEnter={() => setHeld(true)}
-      onMouseLeave={() => setHeld(false)}
-      onFocus={() => setHeld(true)}
-      onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setHeld(false)
-      }}
-      onTouchStart={() => setStopped(true)}
-    >
-      <ul
-        ref={trackRef}
-        role="list"
-        className="-mx-2 flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-smooth px-2 pt-1 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+  const renderSet = (copy: boolean) =>
+    items.map((child, i) => (
+      <li
+        key={`${copy ? 'b' : 'a'}-${i}`}
+        aria-hidden={copy || undefined}
+        inert={copy || undefined}
+        aria-roledescription={copy ? undefined : 'slide'}
+        aria-label={copy ? undefined : `${i + 1} of ${items.length}`}
+        className={cn('flex shrink-0', itemClassName)}
       >
-        {items.map((child, i) => (
-          <li key={i} aria-roledescription="slide" aria-label={`${i + 1} of ${items.length}`} className={cn('flex shrink-0 snap-start', itemClassName)}>
-            {child}
-          </li>
-        ))}
-      </ul>
+        {child}
+      </li>
+    ))
+
+  return (
+    <div role="region" aria-roledescription="carousel" aria-label={label} className="flex flex-col gap-5">
+      <div
+        ref={viewportRef}
+        className="@container -mx-3 touch-pan-y overflow-hidden px-3 py-3 [mask-image:linear-gradient(90deg,transparent,#000_2.5%,#000_97.5%,transparent)]"
+        onPointerEnter={(e) => {
+          if (e.pointerType === 'mouse') hover.current = true
+        }}
+        onPointerLeave={(e) => {
+          if (e.pointerType === 'mouse') hover.current = false
+        }}
+        onPointerDown={(e) => {
+          suppressClick.current = false
+          if (e.pointerType === 'mouse') return
+          drag.current = { id: e.pointerId, x: e.clientX, from: offset.current, moved: false }
+          glide.current = null
+        }}
+        onPointerMove={(e) => {
+          const d = drag.current
+          if (!d || d.id !== e.pointerId) return
+          const dx = e.clientX - d.x
+          if (!d.moved && Math.abs(dx) > 8) {
+            d.moved = true
+            suppressClick.current = true
+            e.currentTarget.setPointerCapture(e.pointerId)
+          }
+          if (d.moved) offset.current = d.from - dx
+        }}
+        onPointerUp={() => {
+          drag.current = null
+          touchHold.current = performance.now() + 2500
+        }}
+        onPointerCancel={() => {
+          drag.current = null
+          touchHold.current = performance.now() + 2500
+        }}
+        onClickCapture={(e) => {
+          // A swipe should not also open the card under the finger.
+          if (suppressClick.current) {
+            e.preventDefault()
+            suppressClick.current = false
+          }
+        }}
+        onFocus={(e) => {
+          focus.current = true
+          // Keyboard focus: bring the focused card to the front, and keep the browser
+          // from scrolling the clipped row itself.
+          e.currentTarget.scrollLeft = 0
+          const el = e.target as HTMLElement
+          const li = el.closest('li')
+          const track = trackRef.current
+          if (li && track && el.matches(':focus-visible')) {
+            offset.current = li.offsetLeft - (track.children[0] as HTMLElement).offsetLeft
+            glide.current = null
+          }
+        }}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) focus.current = false
+        }}
+      >
+        <ul ref={trackRef} role="list" className="flex w-max gap-5 will-change-transform">
+          {renderSet(false)}
+          {renderSet(true)}
+        </ul>
+      </div>
 
       <div className="flex items-center gap-2">
         <button type="button" className={ctl} onClick={() => move(-1)} aria-label="Previous">
@@ -142,17 +216,6 @@ export function AutoCarousel({
             {stopped ? <Play className="size-3.5" aria-hidden="true" /> : <Pause className="size-3.5" aria-hidden="true" />}
           </button>
         )}
-        <div className="ml-2 flex items-center gap-1.5" aria-hidden="true">
-          {Array.from({ length: positions }, (_, i) => (
-            <span
-              key={i}
-              className={cn(
-                'h-1.5 rounded-full transition-all duration-300',
-                i === active ? 'w-6 bg-accent-bright' : cn('w-1.5', dark ? 'bg-white/35' : 'bg-navy/20'),
-              )}
-            />
-          ))}
-        </div>
       </div>
     </div>
   )
