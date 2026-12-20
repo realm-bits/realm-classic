@@ -1,13 +1,13 @@
 import { NewsList } from '@/components/news-list'
-import { PageBody, PageHeader } from '@/components/ui/section-heading'
+import { Band, PageHeader } from '@/components/ui/section-heading'
 
 export function NewsPage() {
   return (
     <>
-      <PageHeader title="News" />
-      <PageBody>
+      <PageHeader title="News" intro="Papers, talks, projects and other updates from the group." />
+      <Band tone="grey">
         <NewsList />
-      </PageBody>
+      </Band>
     </>
   )
 }

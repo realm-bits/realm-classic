@@ -2,17 +2,20 @@
 
 /*
  * REALM design tokens — classic edition.
- * A plain, light university-lab look: white page, dark text, one link blue, a navy
- * title band on the home page. No dark mode, no motion, no translucent panels.
- * Fonts are system fonts: Georgia for headings, the platform sans for text.
+ * A university-lab site with some polish: white and light-grey bands, REALM navy, the
+ * logo's orange as the one accent, Inter for all text, real photography in the hero.
+ * No dark mode, no 3D, no scroll effects; hover states are the only motion.
  */
 
 @theme inline {
-  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
-  --font-serif: Georgia, 'Times New Roman', Times, serif;
+  --font-sans: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
   --font-mono: ui-monospace, Menlo, Consolas, 'Courier New', monospace;
 
   --color-navy: var(--navy);
+  --color-navy-2: var(--navy-2);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-surface: var(--surface);
   --color-link: var(--link);
 
   --color-ring: var(--ring);
@@ -28,34 +31,44 @@
 :root {
   color-scheme: light;
 
-  /* REALM navy, from the logo's dark background. */
-  --navy: #1b2a4a;
-  --link: #1a5296;
+  /* REALM navy and a lighter companion for gradients. */
+  --navy: #10264a;
+  --navy-2: #1c3d72;
+  /* Orange from the REALM logo; accent-ink is a darker shade for small text on white. */
+  --accent: #e8862c;
+  --accent-ink: #b45d12;
+  --surface: #f3f5f8;
+  --link: #1d4f9a;
 
   --background: #ffffff;
-  --foreground: #1c1c1c;
-  --muted: #f4f4f4;
-  --muted-foreground: #595959;
+  --foreground: #172033;
+  --muted: #eef1f5;
+  --muted-foreground: #586274;
   --destructive: #b42318;
-  --border: #d6d6d6;
-  --input: #a8a8a8;
-  --ring: #1a5296;
+  --border: #dde2ea;
+  --input: #b9c1cd;
+  --ring: #1d4f9a;
 }
 
 @layer base {
   * {
     @apply border-border;
   }
+  html {
+    scroll-behavior: smooth;
+  }
   body {
-    @apply bg-background text-foreground font-sans;
+    @apply bg-background text-foreground font-sans antialiased;
     font-size: 16px;
     line-height: 1.6;
+    font-feature-settings: 'cv11', 'ss01';
   }
   h1,
   h2,
-  h3 {
-    font-family: var(--font-serif);
-    font-weight: 400;
+  h3,
+  h4 {
+    letter-spacing: -0.015em;
+    color: var(--navy);
   }
   :focus-visible {
     outline: 2px solid var(--ring);
@@ -63,54 +76,192 @@
   }
   section[id],
   li[id] {
-    scroll-margin-top: 1.5rem;
+    scroll-margin-top: 6rem;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--accent) 35%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
   }
 }
 
 @layer components {
-  /* Ordinary underlined text link, the way university pages have always had them. */
+  /* Underlined text link. */
   .link {
     color: var(--link);
     text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 2px;
+    text-decoration-color: color-mix(in oklab, var(--link) 40%, transparent);
+    text-underline-offset: 3px;
+    transition: text-decoration-color 0.15s;
   }
   .link:hover {
-    text-decoration-thickness: 2px;
+    text-decoration-color: var(--link);
   }
 
-  /* Section heading with a thin rule underneath (News, Publications, ...). */
-  .section-title {
-    font-family: var(--font-serif);
-    font-size: 1.5rem;
-    line-height: 1.3;
-    padding-bottom: 0.35rem;
-    border-bottom: 1px solid var(--border);
-    margin-bottom: 1rem;
+  /* Small uppercase label above headings ("RESEARCH", "LATEST NEWS"). */
+  .eyebrow {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent-ink);
   }
 
-  /* Plain bulleted list. */
+  /* Section heading with a short orange bar underneath. */
+  .section-heading {
+    font-size: 1.875rem;
+    line-height: 1.2;
+    font-weight: 700;
+    color: var(--navy);
+  }
+  .section-heading::after {
+    content: '';
+    display: block;
+    width: 3rem;
+    height: 3px;
+    margin-top: 0.75rem;
+    background: var(--accent);
+  }
+
+  /* Smaller heading with a thin rule (year groups, people groups). */
+  .rule-heading {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    font-size: 1.375rem;
+    font-weight: 700;
+    color: var(--navy);
+  }
+  .rule-heading::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* White card with a soft shadow. */
+  .card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    box-shadow: 0 1px 2px rgb(16 38 74 / 0.05);
+    transition:
+      box-shadow 0.2s,
+      border-color 0.2s;
+  }
+  a.card:hover,
+  .card-hover:hover {
+    border-color: #c7cfdb;
+    box-shadow: 0 10px 28px -12px rgb(16 38 74 / 0.28);
+  }
+
+  /* Rectangular buttons. */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.55rem 1.25rem;
+    border-radius: 4px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    transition:
+      background-color 0.15s,
+      color 0.15s,
+      border-color 0.15s;
+  }
+  .btn-accent {
+    background: var(--accent);
+    color: var(--navy);
+  }
+  .btn-accent:hover {
+    background: #f29a47;
+  }
+  .btn-light {
+    border: 1px solid rgb(255 255 255 / 0.7);
+    color: #fff;
+  }
+  .btn-light:hover {
+    background: rgb(255 255 255 / 0.12);
+  }
+  .btn-navy {
+    background: var(--navy);
+    color: #fff;
+  }
+  .btn-navy:hover {
+    background: var(--navy-2);
+  }
+  .btn-outline {
+    border: 1px solid var(--input);
+    color: var(--navy);
+    background: #fff;
+  }
+  .btn-outline:hover {
+    border-color: var(--navy);
+  }
+
+  /* Small outlined link chip for paper links (PDF, Paper, BibTeX). */
+  .mini-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    height: 1.75rem;
+    padding: 0 0.6rem;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    background: #fff;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--navy);
+    transition:
+      border-color 0.15s,
+      background-color 0.15s;
+  }
+  .mini-btn:hover,
+  .mini-btn[aria-expanded='true'] {
+    border-color: var(--navy);
+    background: var(--surface);
+  }
+
+  /* BAIR-style text on solid blocks over a photo. */
+  .block-title {
+    display: inline;
+    background: var(--navy);
+    color: #fff;
+    padding: 0.05em 0.3em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+  .block-text {
+    display: inline;
+    background: #fff;
+    color: var(--navy);
+    padding: 0.3em 0.55em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  /* Bulleted list. */
   .plain-list {
     list-style: disc;
     padding-left: 1.25rem;
   }
+  .plain-list > li::marker {
+    color: var(--accent);
+  }
   .plain-list > li + li {
-    margin-top: 0.5rem;
-  }
-
-  /* Small grey bordered button for forms and toggles. */
-  .plain-button {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.375rem;
-    border: 1px solid var(--input);
-    border-radius: 3px;
-    background: #f7f7f7;
-    padding: 0.3rem 0.8rem;
-    font-size: 0.9rem;
-    color: var(--foreground);
-  }
-  .plain-button:hover {
-    background: #ececec;
+    margin-top: 0.4rem;
   }
 }

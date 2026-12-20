@@ -1,5 +1,5 @@
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
-import { PageBody, PageHeader } from '@/components/ui/section-heading'
+import { Band, PageHeader } from '@/components/ui/section-heading'
 import { labMetadata } from '@/data/realmData'
 import { cn } from '@/lib/utils'
 
@@ -17,7 +17,7 @@ function validate(f: Fields): Errors {
 }
 
 const fieldClass =
-  'w-full border border-input bg-white px-2.5 py-2 text-base text-foreground aria-invalid:border-destructive'
+  'w-full rounded-sm border border-input bg-white px-3 py-2.5 text-base text-foreground focus:border-navy aria-invalid:border-destructive'
 
 function Field({
   id,
@@ -34,7 +34,7 @@ function Field({
 }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="font-semibold">
+      <label htmlFor={id} className="text-sm font-semibold text-navy">
         {label}
         {optional && <span className="font-normal text-muted-foreground"> (optional)</span>}
       </label>
@@ -172,7 +172,7 @@ function ContactForm() {
           onChange={(e) => set('message')(e.target.value)}
         />
       </Field>
-      <button type="submit" className="plain-button self-start">
+      <button type="submit" className="btn btn-navy self-start">
         Open in my email app
       </button>
       <p className="text-sm text-muted-foreground">This page does not send anything itself. You can edit the email before sending.</p>
@@ -185,42 +185,56 @@ export function ContactPage() {
 
   return (
     <>
-      <PageHeader title="Contact us" />
-      <PageBody>
-        <div className="grid grid-cols-1 gap-10 md:grid-cols-[1fr_1.4fr] md:gap-14">
-          <section aria-labelledby="address-title">
-            <h2 id="address-title" className="section-title">
-              Address
-            </h2>
-            <address className="not-italic">
-              {labMetadata.acronym}, {labMetadata.department}
-              <br />
-              {labMetadata.institution}
-              <br />
-              {labMetadata.location}
-            </address>
-            <p className="mt-4">
-              Email:{' '}
-              <a href={mailto} className="link break-all">
-                {labMetadata.contactEmail}
-              </a>
-            </p>
-            <p>
-              Web:{' '}
-              <a href={labMetadata.institutionUrl} target="_blank" rel="noopener noreferrer" className="link">
-                bits-pilani.ac.in
-              </a>
-            </p>
+      <PageHeader title="Contact us" intro="Write to us by email or with the form below." />
+      <Band tone="grey">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_1.5fr]">
+          <section aria-labelledby="address-title" className="card self-start overflow-hidden">
+            <div className="bg-linear-to-br from-navy to-navy-2 px-6 py-5">
+              <h2 id="address-title" className="text-xl font-semibold text-white">
+                REALM, BITS Pilani
+              </h2>
+            </div>
+            <dl className="flex flex-col gap-5 p-6">
+              <div>
+                <dt className="eyebrow">Address</dt>
+                <dd className="mt-1">
+                  <address className="not-italic">
+                    {labMetadata.department}
+                    <br />
+                    {labMetadata.institution}
+                    <br />
+                    {labMetadata.location}
+                  </address>
+                </dd>
+              </div>
+              <div>
+                <dt className="eyebrow">Email</dt>
+                <dd className="mt-1">
+                  <a href={mailto} className="link break-all">
+                    {labMetadata.contactEmail}
+                  </a>
+                </dd>
+              </div>
+              <div>
+                <dt className="eyebrow">Institute</dt>
+                <dd className="mt-1">
+                  <a href={labMetadata.institutionUrl} target="_blank" rel="noopener noreferrer" className="link">
+                    bits-pilani.ac.in
+                  </a>
+                </dd>
+              </div>
+            </dl>
           </section>
 
-          <section id="contact" aria-labelledby="contact-title">
-            <h2 id="contact-title" className="section-title">
+          <section id="contact" aria-labelledby="contact-title" className="card p-6 md:p-8">
+            <p className="eyebrow">Get in touch</p>
+            <h2 id="contact-title" className="mt-1 mb-6 text-2xl font-bold">
               Send us a message
             </h2>
             <ContactForm />
           </section>
         </div>
-      </PageBody>
+      </Band>
     </>
   )
 }
