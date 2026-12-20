@@ -2,11 +2,14 @@ import { Children, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
+const GLIDE_MS = 700
+
 const mod = (n: number, m: number) => ((n % m) + m) % m
 
 /**
- * A row of cards that glides to the left without stopping and loops round seamlessly:
- * the cards are drawn twice, so the first card follows the last one with no jump back.
+ * A row of cards that moves left one card at a time, resting between moves, and loops
+ * round seamlessly: the cards are drawn twice, so the first card follows the last one
+ * with no jump back.
  *
  * It pauses while the mouse is over it or a card has keyboard focus, while a finger is
  * on it (and lets the visitor drag it), and does not move by itself when the visitor
@@ -16,15 +19,15 @@ export function AutoCarousel({
   label,
   children,
   itemClassName,
-  speed = 60,
+  interval = 3000,
   tone = 'light',
 }: {
   label: string
   children: ReactNode
   /** Card width in container units, e.g. 'w-[88cqw] lg:w-[calc((100cqw-2.5rem)/3)]'. */
   itemClassName: string
-  /** Pixels per second. */
-  speed?: number
+  /** Milliseconds each card rests before the row moves on. */
+  interval?: number
   tone?: 'light' | 'dark'
 }) {
   const viewportRef = useRef<HTMLDivElement>(null)
@@ -44,6 +47,7 @@ export function AutoCarousel({
   const drag = useRef<{ id: number; x: number; from: number; moved: boolean } | null>(null)
   const suppressClick = useRef(false)
   const glide = useRef<{ from: number; to: number; start: number } | null>(null)
+  const nextAt = useRef(0)
   const autoOn = useRef(true)
   autoOn.current = !stopped && !reduced
 
@@ -71,20 +75,31 @@ export function AutoCarousel({
     return () => ro.disconnect()
   }, [items.length])
 
+  /** Offset of the next card edge in a direction (from wherever a drag left the row). */
+  function edge(dir: 1 | -1): number | null {
+    const step = stepWidth.current
+    if (!step) return null
+    const base = dir === 1 ? Math.floor(offset.current / step + 0.02) : Math.ceil(offset.current / step - 0.02)
+    return (base + dir) * step
+  }
+
   // The animation loop.
   useEffect(() => {
     let raf = 0
-    let last = performance.now()
+    nextAt.current = performance.now() + interval
     const frame = (now: number) => {
-      const dt = Math.min(now - last, 50)
-      last = now
       const g = glide.current
       if (g) {
-        const p = Math.min(1, (now - g.start) / 450)
+        const p = Math.min(1, (now - g.start) / GLIDE_MS)
         offset.current = g.from + (g.to - g.from) * (1 - (1 - p) ** 3)
         if (p === 1) glide.current = null
-      } else if (autoOn.current && !hover.current && !focus.current && !drag.current && now > touchHold.current) {
-        offset.current += (speed * dt) / 1000
+      } else if (!autoOn.current || hover.current || focus.current || drag.current || now < touchHold.current) {
+        // Paused: the next move comes a full rest after it starts again.
+        nextAt.current = now + interval
+      } else if (now >= nextAt.current) {
+        const to = edge(1)
+        if (to !== null) glide.current = { from: offset.current, to, start: now }
+        nextAt.current = now + GLIDE_MS + interval
       }
       const w = loopWidth.current
       if (trackRef.current && w > 0) {
@@ -94,14 +109,12 @@ export function AutoCarousel({
     }
     raf = requestAnimationFrame(frame)
     return () => cancelAnimationFrame(raf)
-  }, [speed])
+  }, [interval])
 
   const move = (dir: 1 | -1) => {
-    const step = stepWidth.current
-    if (!step) return
-    // Snap to the next card edge in that direction.
-    const base = dir === 1 ? Math.floor(offset.current / step + 0.02) : Math.ceil(offset.current / step - 0.02)
-    const to = (base + dir) * step
+    const to = edge(dir)
+    if (to === null) return
+    nextAt.current = performance.now() + GLIDE_MS + interval
     if (reduced) {
       offset.current = to
       glide.current = null
