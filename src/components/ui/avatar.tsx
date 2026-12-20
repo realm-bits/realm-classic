@@ -4,18 +4,22 @@ import { cn } from '@/lib/utils'
 
 type AvatarProps = {
   name: string
-  /** Path inside /public; null or a failed load falls back to initials on grey. */
+  /** Path inside /public; null or a failed load falls back to initials. */
   src: string | null
   className?: string
 }
 
-/** Square portrait, as on most university group pages. */
 export function Avatar({ name, src, className }: AvatarProps) {
   const [failed, setFailed] = useState(false)
   const showImage = src !== null && !failed
 
   return (
-    <span className={cn('relative flex shrink-0 items-center justify-center overflow-hidden border bg-muted text-muted-foreground', className)}>
+    <span
+      className={cn(
+        'relative flex shrink-0 items-center justify-center overflow-hidden rounded-full border bg-secondary font-medium text-secondary-foreground',
+        className,
+      )}
+    >
       {showImage ? (
         <img
           src={assetUrl(src)}
@@ -26,7 +30,7 @@ export function Avatar({ name, src, className }: AvatarProps) {
           onError={() => setFailed(true)}
         />
       ) : (
-        <span aria-label={name} role="img" className="font-serif select-none">
+        <span aria-label={name} role="img" className="select-none">
           {initials(name)}
         </span>
       )}

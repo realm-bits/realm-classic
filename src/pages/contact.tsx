@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
-import { Band, PageHeader } from '@/components/ui/section-heading'
+import { ArrowRight, ArrowUpRight, Mail, MapPin } from 'lucide-react'
+import { PageBody, PageHeader, pillChip } from '@/components/ui/section-heading'
 import { labMetadata } from '@/data/realmData'
 import { cn } from '@/lib/utils'
 
@@ -17,7 +18,7 @@ function validate(f: Fields): Errors {
 }
 
 const fieldClass =
-  'w-full rounded-sm border border-input bg-white px-3 py-2.5 text-base text-foreground focus:border-navy aria-invalid:border-destructive'
+  'w-full rounded-lg border border-input bg-background px-3 py-2.5 text-base text-foreground outline-none transition-colors placeholder:text-muted-foreground/70 focus:border-accent aria-invalid:border-destructive'
 
 function Field({
   id,
@@ -34,9 +35,9 @@ function Field({
 }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm font-semibold text-navy">
+      <label htmlFor={id} className="text-sm text-foreground/90">
         {label}
-        {optional && <span className="font-normal text-muted-foreground"> (optional)</span>}
+        {optional && <span className="text-muted-foreground"> (optional)</span>}
       </label>
       {children}
       {error && (
@@ -99,10 +100,10 @@ function ContactForm() {
   if (sent) {
     return (
       <div role="status" className="flex flex-col gap-3 py-4">
-        <p className="font-semibold">Your email app should now be open with the message.</p>
+        <p className="text-xl font-medium">Your email app should now be open with the message.</p>
         <p className="leading-relaxed text-muted-foreground">
           If it didn't open, write to{' '}
-          <a href={`mailto:${labMetadata.contactEmail}`} className="link break-all">
+          <a href={`mailto:${labMetadata.contactEmail}`} className="break-all text-foreground underline underline-offset-4">
             {labMetadata.contactEmail}
           </a>
           .
@@ -115,7 +116,7 @@ function ContactForm() {
             setTouched({})
             setSent(false)
           }}
-          className="link self-start cursor-pointer"
+          className="self-start text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
         >
           Start again
         </button>
@@ -172,8 +173,14 @@ function ContactForm() {
           onChange={(e) => set('message')(e.target.value)}
         />
       </Field>
-      <button type="submit" className="btn btn-navy self-start">
+      <button
+        type="submit"
+        className="group inline-flex h-12 items-center justify-between gap-3 self-start rounded-full bg-accent pr-1.5 pl-6 text-sm font-semibold text-accent-foreground outline-none transition-[background-color,transform] duration-200 hover:bg-accent/90 focus-visible:ring-3 focus-visible:ring-ring/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background active:translate-y-px"
+      >
         Open in my email app
+        <span className={cn(pillChip, 'bg-accent-foreground text-accent')}>
+          <ArrowRight className="size-4" aria-hidden="true" />
+        </span>
       </button>
       <p className="text-sm text-muted-foreground">This page does not send anything itself. You can edit the email before sending.</p>
     </form>
@@ -185,56 +192,52 @@ export function ContactPage() {
 
   return (
     <>
-      <PageHeader title="Contact us" intro="Write to us by email or with the form below." />
-      <Band tone="grey">
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_1.5fr]">
-          <section aria-labelledby="address-title" className="card self-start overflow-hidden">
-            <div className="bg-linear-to-br from-navy to-navy-2 px-6 py-5">
-              <h2 id="address-title" className="text-xl font-semibold text-white">
-                REALM, BITS Pilani
-              </h2>
-            </div>
-            <dl className="flex flex-col gap-5 p-6">
-              <div>
-                <dt className="eyebrow">Address</dt>
-                <dd className="mt-1">
-                  <address className="not-italic">
-                    {labMetadata.department}
-                    <br />
-                    {labMetadata.institution}
-                    <br />
-                    {labMetadata.location}
-                  </address>
-                </dd>
-              </div>
-              <div>
-                <dt className="eyebrow">Email</dt>
-                <dd className="mt-1">
-                  <a href={mailto} className="link break-all">
+      <PageHeader
+        title="Contact us"
+        intro="Write to us by email or with the form below."
+      />
+      <PageBody>
+        <div className="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:gap-16">
+          <div className="flex flex-col gap-8">
+            <dl className="flex flex-col gap-4">
+              <div className="flex items-start gap-3">
+                <dt className="sr-only">Email</dt>
+                <Mail className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
+                <dd>
+                  <a href={mailto} className="break-all hover:underline hover:underline-offset-4">
                     {labMetadata.contactEmail}
                   </a>
                 </dd>
               </div>
-              <div>
-                <dt className="eyebrow">Institute</dt>
-                <dd className="mt-1">
-                  <a href={labMetadata.institutionUrl} target="_blank" rel="noopener noreferrer" className="link">
+              <div className="flex items-start gap-3">
+                <dt className="sr-only">Address</dt>
+                <MapPin className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
+                <dd className="flex flex-col text-muted-foreground">
+                  <span className="text-foreground">{labMetadata.department}</span>
+                  <span>{labMetadata.institution}</span>
+                  <span>{labMetadata.location}</span>
+                  <a
+                    href={labMetadata.institutionUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group mt-1 inline-flex items-center gap-1 self-start text-accent hover:underline hover:underline-offset-4"
+                  >
                     bits-pilani.ac.in
+                    <ArrowUpRight className="size-3.5" aria-hidden="true" />
                   </a>
                 </dd>
               </div>
             </dl>
-          </section>
+          </div>
 
-          <section id="contact" aria-labelledby="contact-title" className="card p-6 md:p-8">
-            <p className="eyebrow">Get in touch</p>
-            <h2 id="contact-title" className="mt-1 mb-6 text-2xl font-bold">
-              Send us a message
+          <section id="contact" aria-labelledby="contact-title" className="flex flex-col gap-6 self-start rounded-2xl border bg-card p-6 md:p-8">
+            <h2 id="contact-title" className="text-2xl font-medium">
+              Contact
             </h2>
             <ContactForm />
           </section>
         </div>
-      </Band>
+      </PageBody>
     </>
   )
 }

@@ -1,50 +1,55 @@
-import { newsByDate } from '@/components/news-list'
-import { Avatar } from '@/components/ui/avatar'
-import { Band, BlockTitle, CAMPUS_PHOTO, CONTAINER } from '@/components/ui/section-heading'
-import { labMetadata, people, projects, publications, researchPillars } from '@/data/realmData'
-import { formatPartialDate, inArea, principalInvestigator, venueShort, yearLabel } from '@/lib/realm'
+import { ArrowRight } from 'lucide-react'
+import { NewsCards } from '@/components/news-list'
+import { AutoCarousel } from '@/components/ui/auto-carousel'
+import { BlockTitle, CAMPUS_PHOTO, CONTAINER, pillChip, pillPrimary } from '@/components/ui/section-heading'
+import { labMetadata, publications, researchPillars, type Publication } from '@/data/realmData'
+import { inArea, venueShort, yearLabel } from '@/lib/realm'
 import { href, paperHref } from '@/lib/router'
 import { cn } from '@/lib/utils'
 
 const recentPapers = [...publications]
   .filter((p) => p.year !== null)
   .sort((a, b) => (b.year ?? 0) - (a.year ?? 0) || Number(b.featured) - Number(a.featured))
-  .slice(0, 4)
+  .slice(0, 8)
 
-// Funders and collaborators by short name, in the order they appear in the data. A
-// collaborator already listed as a funder ("BirdEye" / "BirdEye AI Lab") appears once.
-const funders = Array.from(new Set(projects.map((p) => p.agency.split(',')[0].trim())))
-const firstWord = (s: string) => s.split(/\s+/)[0].toLowerCase()
-const partners = [
-  ...funders,
-  ...labMetadata.collaborations
-    .map((c) => c.name.replace(/\s*\(([^)]+)\)$/, ''))
-    .filter((name) => !funders.some((f) => firstWord(f) === firstWord(name))),
-]
-
-// Current members with photos, for the team strip.
-const teamStrip = [...people.PhD, ...people.ResearchAssistants, ...people.Undergraduates].filter((p) => !p.isPlaceholderPhoto && p.photoPath)
-
+/** Campus photo under a navy shade, with the 3D site's hero text and buttons on top. */
 function Hero() {
   return (
-    <section className="relative isolate overflow-hidden bg-navy">
+    <section className="relative isolate flex min-h-[min(82svh,46rem)] flex-col overflow-hidden bg-navy">
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-cover bg-[center_45%]" style={{ backgroundImage: `url("${CAMPUS_PHOTO}")` }} />
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-r from-navy/80 via-navy/45 to-navy/5" />
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-r from-navy/90 via-navy/65 to-navy/15" />
       <div aria-hidden="true" className="absolute inset-x-0 bottom-0 -z-10 h-1/3 bg-linear-to-t from-navy/50 to-transparent" />
-      <div className={cn(CONTAINER, 'flex min-h-[min(78svh,44rem)] flex-col justify-center py-20')}>
-        <p className="eyebrow mb-5 text-white! drop-shadow">Department of CSIS · BITS Pilani</p>
-        <h1 className="max-w-3xl text-4xl leading-[1.25] font-bold sm:text-5xl md:text-6xl md:leading-[1.2]">
-          <span className="block-title">Reasoning Engines &amp; Learning Machines</span>
-        </h1>
-        <p className="mt-6 max-w-xl text-lg leading-[2.1] md:text-xl md:leading-[2.15]">
-          <span className="block-text">An AI research group led by Prof. Pratik Narang, working on language, vision, security and trustworthy AI.</span>
+      {/* Phones: the text runs across the whole photo, so darken it evenly. */}
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-navy/35 md:hidden" />
+
+      <div className={cn(CONTAINER, 'flex flex-1 flex-col justify-center gap-7 py-20')}>
+        <p className="text-sm text-white/80">
+          {labMetadata.department}, {labMetadata.institution}
         </p>
-        <div className="mt-8 flex flex-wrap gap-3">
-          <a href={href('research')} className="btn btn-accent">
-            Our research
-          </a>
-          <a href={href('publications')} className="btn btn-light bg-navy/30 backdrop-blur-sm">
+        <h1 className="max-w-4xl text-5xl leading-[1.02] font-semibold tracking-[-0.04em] text-balance text-white! drop-shadow-[0_2px_12px_rgb(16_38_74/0.55)] sm:text-6xl md:text-7xl">
+          Reasoning Engines <span className="text-accent-bright">&amp;</span> Learning Machines
+        </h1>
+        <p className="max-w-xl text-lg leading-relaxed text-pretty text-white/90 drop-shadow-[0_1px_8px_rgb(16_38_74/0.6)]">
+          REALM is an AI research group led by Prof. Pratik Narang. Our research covers natural
+          language processing, computer vision and multimodal learning, security and digital forensics,
+          and reinforcement learning and trustworthy AI. We work with government and industry partners
+          on problems in cybersecurity, law enforcement, public safety and customer feedback analysis.
+        </p>
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <a
+            href={href('publications')}
+            className="group inline-flex h-11 items-center gap-3 self-start rounded-full bg-white pr-1.5 pl-5 text-sm font-medium text-navy transition-colors hover:bg-white/90 active:translate-y-px"
+          >
             Publications
+            <span className="inline-flex size-8 items-center justify-center rounded-full bg-navy text-white transition-transform group-hover:translate-x-0.5">
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </span>
+          </a>
+          <a
+            href={href('research')}
+            className="inline-flex h-11 items-center self-start rounded-full border border-white/50 bg-navy/30 px-5 text-sm font-medium text-white backdrop-blur-sm transition-colors hover:border-white hover:bg-white/10"
+          >
+            Research areas
           </a>
         </div>
       </div>
@@ -52,170 +57,107 @@ function Hero() {
   )
 }
 
-function About() {
-  const pi = principalInvestigator
-  return (
-    <Band labelledBy="home-about">
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1fr_1.35fr] lg:gap-16">
-        <div>
-          <p className="eyebrow mb-1.5">About the group</p>
-          <h2 id="home-about" className="section-heading">
-            AI research that meets real problems
-          </h2>
-          {pi && (
-            <a href={href('people')} className="mt-8 flex items-center gap-4">
-              <Avatar name={pi.name} src={pi.isPlaceholderPhoto ? null : pi.photoPath} className="size-16 rounded-full" />
-              <span>
-                <span className="block font-semibold text-navy">{pi.name}</span>
-                <span className="block text-sm text-muted-foreground">Principal Investigator</span>
-              </span>
-            </a>
-          )}
-        </div>
-        <div className="flex flex-col gap-4 text-[1.05rem] leading-relaxed text-foreground/90">
-          <p>
-            REALM is an AI research group in the {labMetadata.department} at {labMetadata.institution}. Our research covers natural
-            language processing, computer vision and multimodal learning, security and digital forensics, and reinforcement learning
-            and trustworthy AI.
-          </p>
-          <p>
-            We work with government and industry partners on problems in cybersecurity, law enforcement, public safety and customer
-            feedback analysis, and publish at venues such as EMNLP, EACL, AAAI and IEEE Transactions.
-          </p>
-        </div>
-      </div>
-      <div className="mt-12 border-t pt-8">
-        <p className="eyebrow mb-4 text-muted-foreground!">Partners and funders</p>
-        <ul className="flex flex-wrap gap-x-8 gap-y-3 text-[0.95rem] font-semibold text-navy/70">
-          {partners.map((name) => (
-            <li key={name}>{name}</li>
-          ))}
-        </ul>
-      </div>
-    </Band>
-  )
+function rankLabel(p: Publication): string | null {
+  if (p.coreRank) return `CORE ${p.coreRank}`
+  if (p.quartile) return p.quartile
+  return null
 }
 
-function ResearchAreas() {
+/** Research areas on a navy band with the campus photo faintly behind it. */
+function ResearchBand() {
   return (
-    <Band tone="grey" labelledBy="home-research">
-      <BlockTitle eyebrow="Research" id="home-research" link={{ href: href('research'), label: 'All research areas' }}>
-        Four research areas
-      </BlockTitle>
-      <ul className="grid grid-cols-1 gap-6 md:grid-cols-2" role="list">
-        {researchPillars.map((p, i) => {
-          const count = publications.filter((pub) => inArea(pub, p.tag)).length
-          return (
-            <li key={p.id} className="flex">
-              <a href={href('research', { area: p.slug })} className="card group flex w-full flex-col overflow-hidden">
-                <div className="relative overflow-hidden bg-linear-to-br from-navy to-navy-2 px-6 py-5">
-                  <span aria-hidden="true" className="absolute -top-3 right-4 text-7xl font-bold text-white/[0.07]">
-                    {String(i + 1).padStart(2, '0')}
-                  </span>
-                  <h3 className="relative text-xl font-semibold text-white">{p.title}</h3>
-                  <p className="relative mt-1 text-sm text-white/70">{count} papers</p>
-                </div>
-                <div className="flex flex-1 flex-col gap-4 px-6 py-5">
-                  <p className="line-clamp-4 text-[0.95rem] leading-relaxed text-foreground/85">{p.summary}</p>
-                  <span className="eyebrow mt-auto inline-flex items-center gap-1.5">
-                    Explore the area
-                    <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">
-                      →
-                    </span>
-                  </span>
-                </div>
-              </a>
-            </li>
-          )
-        })}
-      </ul>
-    </Band>
-  )
-}
+    <section aria-labelledby="home-research" className="relative isolate overflow-hidden bg-navy py-16 md:py-20">
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 -z-10 bg-cover bg-[center_65%] opacity-25 mix-blend-luminosity"
+        style={{ backgroundImage: `url("${CAMPUS_PHOTO}")` }}
+      />
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-b from-navy/55 via-navy/80 to-navy" />
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_88%_0%,rgb(232_134_44/0.22),transparent_55%)]" />
 
-function NewsAndPapers() {
-  return (
-    <Band>
-      <div className="grid grid-cols-1 gap-14 lg:grid-cols-[1fr_1.25fr] lg:gap-16">
-        <section aria-labelledby="home-news">
-          <BlockTitle eyebrow="Updates" id="home-news" link={{ href: href('news'), label: 'All news' }}>
-            Latest news
-          </BlockTitle>
-          <ol className="flex flex-col">
-            {newsByDate.slice(0, 5).map((item) => (
-              <li key={item.id} className="relative border-l-2 border-border pb-6 pl-5 last:pb-0">
-                <span aria-hidden="true" className="absolute top-1.5 -left-[5px] size-2 rounded-full bg-accent" />
-                <time dateTime={item.date} className="eyebrow block">
-                  {formatPartialDate(item.date)}
-                </time>
-                <p className="mt-1 font-medium leading-snug text-navy">{item.title}</p>
-                {item.link && (
-                  <a href={item.link.href} target="_blank" rel="noopener noreferrer" className="link text-sm">
-                    {item.link.label}
-                  </a>
-                )}
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <section aria-labelledby="home-papers">
-          <BlockTitle eyebrow="Publications" id="home-papers" link={{ href: href('publications'), label: 'All publications' }}>
-            Recent papers
-          </BlockTitle>
-          <ul className="flex flex-col gap-4">
-            {recentPapers.map((p) => (
-              <li key={p.id}>
-                <a href={paperHref(p.id)} className="card group flex flex-col gap-1.5 p-5">
-                  <span className="text-xs font-semibold tracking-wide text-accent-ink uppercase">
-                    {venueShort(p)} {yearLabel(p)}
-                  </span>
-                  <span className="font-semibold leading-snug text-navy group-hover:underline group-hover:underline-offset-4">{p.title}</span>
-                  <span className="line-clamp-1 text-sm text-muted-foreground">{p.authors.join(', ')}</span>
+      <div className={cn(CONTAINER, 'flex flex-col gap-8')}>
+        <BlockTitle tone="dark" link={{ href: href('research'), label: 'More on our research' }}>
+          <span id="home-research">Research areas</span>
+        </BlockTitle>
+        <AutoCarousel
+          label="Research areas"
+          tone="dark"
+          interval={5000}
+          itemClassName="basis-[88%] sm:basis-[calc(50%-0.625rem)] lg:basis-[calc((100%-2.5rem)/3)]"
+        >
+          {researchPillars.map((p, i) => (
+            <article
+              key={p.id}
+              className="group relative flex w-full flex-col gap-3 rounded-2xl border border-navy/[0.07] border-t-[3px] border-t-accent-bright bg-white p-6 shadow-[0_16px_36px_-24px_rgb(0_0_0/0.6)] transition-transform duration-300 hover:-translate-y-1"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <p className="eyebrow">Area {i + 1}</p>
+                <span className="shrink-0 rounded-full bg-navy/[0.06] px-2 py-0.5 text-[11px] font-semibold text-navy">
+                  {publications.filter((pub) => inArea(pub, p.tag)).length} papers
+                </span>
+              </div>
+              <h3 className="text-[1.05rem] leading-snug font-semibold text-navy">
+                <a
+                  href={href('research', { area: p.slug })}
+                  className="outline-none after:absolute after:inset-0 after:rounded-2xl group-hover:underline group-hover:underline-offset-4 focus-visible:after:ring-3 focus-visible:after:ring-white/50"
+                >
+                  {p.title}
                 </a>
-              </li>
-            ))}
-          </ul>
-        </section>
+              </h3>
+              <p className="line-clamp-3 text-sm leading-relaxed text-muted-foreground">{p.summary}</p>
+              <p className="mt-auto pt-2 text-xs font-medium text-navy/70">{p.legacyThemes.slice(0, 3).join(' · ')}</p>
+            </article>
+          ))}
+        </AutoCarousel>
       </div>
-    </Band>
+    </section>
   )
 }
 
-function Team() {
+/** Recent papers on a soft blue-grey band with a warm glow in one corner. */
+function PapersBand() {
   return (
-    <Band tone="grey" labelledBy="home-team">
-      <BlockTitle eyebrow="People" id="home-team" link={{ href: href('people'), label: 'Meet the team' }}>
-        Our team
-      </BlockTitle>
-      <ul className="grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-4 lg:flex lg:flex-wrap lg:gap-x-8" role="list">
-        {teamStrip.map((p) => (
-          <li key={p.id} className="flex flex-col items-center text-center lg:w-32">
-            <Avatar name={p.name} src={p.photoPath} className="aspect-square w-full max-w-32 rounded-full border-4 border-white shadow-md" />
-            <p className="mt-3 text-sm font-semibold leading-tight text-navy">{p.name}</p>
-            <p className="text-xs text-muted-foreground">{p.role}</p>
-          </li>
-        ))}
-      </ul>
-    </Band>
-  )
-}
-
-function WorkWithUs() {
-  return (
-    <section aria-labelledby="home-contact" className="relative isolate overflow-hidden bg-navy">
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-cover bg-[center_70%] opacity-20 mix-blend-luminosity" style={{ backgroundImage: `url("${CAMPUS_PHOTO}")` }} />
-      <div className={cn(CONTAINER, 'flex flex-col items-start gap-6 py-14 md:flex-row md:items-center md:justify-between')}>
-        <div>
-          <p className="eyebrow text-accent!">Work with us</p>
-          <h2 id="home-contact" className="mt-2 text-3xl font-bold text-white">
-            Interested in our research?
-          </h2>
-          <p className="mt-2 max-w-xl text-white/80">We welcome enquiries from prospective students, researchers and partners.</p>
-        </div>
-        <a href={href('contact')} className="btn btn-accent">
-          Contact us
-        </a>
+    <section
+      aria-labelledby="home-papers"
+      className="relative isolate overflow-hidden bg-[linear-gradient(180deg,#e8eef7_0%,#f6f8fb_100%)] py-16 md:py-20"
+    >
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_8%_0%,rgb(232_134_44/0.12),transparent_45%),radial-gradient(ellipse_at_100%_100%,rgb(16_38_74/0.10),transparent_55%)]"
+      />
+      <div className={cn(CONTAINER, 'flex flex-col gap-8')}>
+        <BlockTitle link={{ href: href('publications'), label: 'All publications' }}>
+          <span id="home-papers">Recent papers</span>
+        </BlockTitle>
+        <AutoCarousel
+          label="Recent papers"
+          interval={4000}
+          itemClassName="basis-[88%] sm:basis-[calc(50%-0.625rem)] lg:basis-[calc((100%-2.5rem)/3)]"
+        >
+          {recentPapers.map((p) => {
+            const rank = rankLabel(p)
+            return (
+              <article
+                key={p.id}
+                className="group relative flex w-full flex-col gap-3 rounded-2xl border border-navy/[0.07] border-t-[3px] border-t-accent-bright bg-white p-6 shadow-[0_16px_36px_-24px_rgb(16_38_74/0.5)] transition-transform duration-300 hover:-translate-y-1"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <p className="eyebrow">
+                    {venueShort(p)} · {yearLabel(p)}
+                  </p>
+                  {rank && <span className="shrink-0 rounded-full bg-navy/[0.06] px-2 py-0.5 text-[11px] font-semibold text-navy">{rank}</span>}
+                </div>
+                <h3 className="line-clamp-4 text-[1.05rem] leading-snug font-semibold text-navy">
+                  <a href={paperHref(p.id)} className="outline-none after:absolute after:inset-0 after:rounded-2xl group-hover:underline group-hover:underline-offset-4 focus-visible:after:ring-3 focus-visible:after:ring-ring/60">
+                    {p.title}
+                  </a>
+                </h3>
+                <p className="line-clamp-2 text-sm leading-relaxed text-muted-foreground">{p.authors.join(', ')}</p>
+                {p.pillarTag && <p className="mt-auto pt-2 text-xs font-medium text-navy/70">{p.pillarTag}</p>}
+              </article>
+            )
+          })}
+        </AutoCarousel>
       </div>
     </section>
   )
@@ -225,11 +167,33 @@ export function HomePage() {
   return (
     <>
       <Hero />
-      <About />
-      <ResearchAreas />
-      <NewsAndPapers />
-      <Team />
-      <WorkWithUs />
+      <div className={cn(CONTAINER, 'pt-16 pb-16 md:pt-20 md:pb-20')}>
+        <section aria-labelledby="home-news" className="flex flex-col gap-6">
+          <BlockTitle link={{ href: href('news'), label: 'All news' }}>
+            <span id="home-news">Latest news</span>
+          </BlockTitle>
+          <NewsCards limit={3} />
+        </section>
+
+      </div>
+
+      <ResearchBand />
+      <PapersBand />
+
+      <div className={cn(CONTAINER, 'py-16 md:py-20')}>
+        <section className="flex flex-col items-start gap-4 rounded-2xl border bg-card p-6 md:flex-row md:items-center md:justify-between md:p-8">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-xl font-medium">Want to work with us?</h2>
+            <p className="text-muted-foreground">Get in touch about our research or working together.</p>
+          </div>
+          <a href={href('contact')} className={pillPrimary}>
+            Contact us
+            <span className={pillChip}>
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </span>
+          </a>
+        </section>
+      </div>
     </>
   )
 }

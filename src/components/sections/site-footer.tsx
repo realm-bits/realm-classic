@@ -17,7 +17,7 @@ export function SiteFooter() {
           </p>
         </div>
         <nav aria-label="Footer">
-          <p className="eyebrow mb-3 text-accent!">Explore</p>
+          <p className="eyebrow mb-3 text-accent-bright!">Explore</p>
           <ul className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-sm">
             {[...labMetadata.navigation.main, ...labMetadata.navigation.more].map((item) => (
               <li key={item.href}>
@@ -29,7 +29,7 @@ export function SiteFooter() {
           </ul>
         </nav>
         <div className="text-sm">
-          <p className="eyebrow mb-3 text-accent!">Contact</p>
+          <p className="eyebrow mb-3 text-accent-bright!">Contact</p>
           <p>{labMetadata.department}</p>
           <p>
             {labMetadata.institution}, {labMetadata.location}

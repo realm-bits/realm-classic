@@ -1,4 +1,20 @@
 @import 'tailwindcss';
+@import 'tw-animate-css';
+
+/* Base UI exposes open/closed state as data attributes (shadcn/tailwind.css variants). */
+@custom-variant data-open {
+  &:where([data-state='open']),
+  &:where([data-open]:not([data-open='false'])) {
+    @slot;
+  }
+}
+
+@custom-variant data-closed {
+  &:where([data-state='closed']),
+  &:where([data-closed]:not([data-closed='false'])) {
+    @slot;
+  }
+}
 
 /*
  * REALM design tokens — classic edition.
@@ -9,12 +25,28 @@
 
 @theme inline {
   --font-sans: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+  --font-serif: 'Newsreader Variable', Georgia, serif;
   --font-mono: ui-monospace, Menlo, Consolas, 'Courier New', monospace;
 
   --color-navy: var(--navy);
   --color-navy-2: var(--navy-2);
   --color-accent: var(--accent);
-  --color-accent-ink: var(--accent-ink);
+  --color-accent-ink: var(--accent);
+  --color-accent-bright: var(--accent-bright);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-signal: var(--signal);
+  --color-hero: var(--hero);
+  --color-hero-foreground: var(--hero-foreground);
+  --color-hero-muted: var(--hero-muted);
+  --color-hero-line: var(--hero-line);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
   --color-surface: var(--surface);
   --color-link: var(--link);
 
@@ -26,6 +58,11 @@
   --color-muted: var(--muted);
   --color-foreground: var(--foreground);
   --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
 }
 
 :root {
@@ -34,13 +71,30 @@
   /* REALM navy and a lighter companion for gradients. */
   --navy: #10264a;
   --navy-2: #1c3d72;
-  /* Orange from the REALM logo; accent-ink is a darker shade for small text on white. */
-  --accent: #e8862c;
-  --accent-ink: #b45d12;
+  /* Orange from the REALM logo: --accent is the shade dark enough for text on white,
+     --accent-bright the logo orange itself, for buttons and marks on navy. */
+  --accent: #b45d12;
+  --accent-bright: #e8862c;
+  --accent-foreground: #ffffff;
+  /* Navy panels (publication record, BibTeX, diagrams). */
+  --hero: #10264a;
+  --hero-foreground: #f5f7fa;
+  --hero-muted: #aab6c9;
+  --hero-line: rgb(255 255 255 / 0.12);
+  --signal: #0083ad;
+  --card: #ffffff;
+  --card-foreground: #172033;
+  --popover: #ffffff;
+  --popover-foreground: #172033;
+  --primary: #10264a;
+  --primary-foreground: #ffffff;
+  --secondary: rgb(16 38 74 / 0.06);
+  --secondary-foreground: #172033;
+  --radius: 0.75rem;
   --surface: #f3f5f8;
   --link: #1d4f9a;
 
-  --background: #ffffff;
+  --background: #f6f8fb;
   --foreground: #172033;
   --muted: #eef1f5;
   --muted-foreground: #586274;
@@ -79,7 +133,7 @@
     scroll-margin-top: 6rem;
   }
   ::selection {
-    background: color-mix(in oklab, var(--accent) 35%, transparent);
+    background: color-mix(in oklab, var(--accent-bright) 35%, transparent);
   }
 }
 
@@ -113,7 +167,7 @@
     font-weight: 600;
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: var(--accent-ink);
+    color: var(--accent);
   }
 
   /* Section heading with a short orange bar underneath. */
@@ -129,7 +183,7 @@
     width: 3rem;
     height: 3px;
     margin-top: 0.75rem;
-    background: var(--accent);
+    background: var(--accent-bright);
   }
 
   /* Smaller heading with a thin rule (year groups, people groups). */
@@ -181,7 +235,7 @@
       border-color 0.15s;
   }
   .btn-accent {
-    background: var(--accent);
+    background: var(--accent-bright);
     color: var(--navy);
   }
   .btn-accent:hover {
@@ -259,7 +313,7 @@
     padding-left: 1.25rem;
   }
   .plain-list > li::marker {
-    color: var(--accent);
+    color: var(--accent-bright);
   }
   .plain-list > li + li {
     margin-top: 0.4rem;

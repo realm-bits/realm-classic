@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Menu, X } from 'lucide-react'
 import { RealmLogo } from '@/components/brand/realm-logo'
 import { CONTAINER } from '@/components/ui/section-heading'
 import { labMetadata } from '@/data/realmData'
@@ -42,7 +43,7 @@ export function SiteHeader({ page }: { page: Page }) {
                     aria-current={isActive ? 'page' : undefined}
                     className={cn(
                       'relative flex items-center px-3.5 py-6 text-[0.95rem] font-medium transition-colors',
-                      'after:absolute after:inset-x-3.5 after:bottom-0 after:h-[3px] after:bg-accent after:transition-transform',
+                      'after:absolute after:inset-x-3.5 after:bottom-0 after:h-[3px] after:bg-accent-bright after:transition-transform',
                       isActive ? 'text-navy after:scale-x-100' : 'text-foreground/80 after:scale-x-0 hover:text-navy hover:after:scale-x-100',
                     )}
                   >
@@ -59,12 +60,14 @@ export function SiteHeader({ page }: { page: Page }) {
           )}
           <button
             type="button"
-            className="btn btn-outline min-h-10 px-3.5 text-sm lg:hidden"
+            className="inline-flex size-11 items-center justify-center rounded-sm text-navy transition-colors hover:bg-surface lg:hidden"
             aria-expanded={open}
             aria-controls="mobile-nav"
+            aria-label={open ? 'Close menu' : 'Open menu'}
+            title={open ? 'Close menu' : 'Menu'}
             onClick={() => setOpen((v) => !v)}
           >
-            {open ? 'Close' : 'Menu'}
+            {open ? <X className="size-6" aria-hidden="true" /> : <Menu className="size-6" aria-hidden="true" />}
           </button>
         </nav>
       </div>
@@ -76,7 +79,7 @@ export function SiteHeader({ page }: { page: Page }) {
               <a
                 href={item.href}
                 aria-current={isActive ? 'page' : undefined}
-                className={cn('flex min-h-11 items-center border-l-[3px] pl-3 font-medium', isActive ? 'border-accent text-navy' : 'border-transparent text-foreground/80')}
+                className={cn('flex min-h-11 items-center border-l-[3px] pl-3 font-medium', isActive ? 'border-accent-bright text-navy' : 'border-transparent text-foreground/80')}
               >
                 {item.label}
               </a>
