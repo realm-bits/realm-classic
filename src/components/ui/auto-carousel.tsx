@@ -2,7 +2,7 @@ import { Children, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
-const GLIDE_MS = 700
+const GLIDE_MS = 550
 
 const mod = (n: number, m: number) => ((n % m) + m) % m
 

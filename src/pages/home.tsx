@@ -82,7 +82,7 @@ function ResearchBand() {
         <AutoCarousel
           label="Research areas"
           tone="dark"
-          interval={3000}
+          interval={2000}
           itemClassName="w-[85cqw] sm:w-[calc(50cqw-0.625rem)] lg:w-[calc((100cqw-2.5rem)/3)]"
         >
           {researchPillars.map((p, i) => (
@@ -131,7 +131,7 @@ function PapersBand() {
         </BlockTitle>
         <AutoCarousel
           label="Recent papers"
-          interval={2500}
+          interval={1700}
           itemClassName="w-[85cqw] sm:w-[calc(50cqw-0.625rem)] lg:w-[calc((100cqw-2.5rem)/3)]"
         >
           {recentPapers.map((p) => {
