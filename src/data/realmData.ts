@@ -2313,6 +2313,21 @@ export const people: PeopleByGroup = {
       },
       publicationIds: [],
     },
+    {
+      id: 'swarnim-chaudhary',
+      slug: 'swarnim-chaudhary',
+      name: 'Swarnim Chaudhary',
+      group: 'Undergraduates',
+      role: 'Student Researcher',
+      photoPath: null,
+      isPlaceholderPhoto: true,
+      links: {
+        email: 'f20231040@pilani.bits-pilani.ac.in',
+        googleScholar: 'https://scholar.google.com/citations?user=8ylaiIwAAAAJ&hl=en',
+        linkedin: 'https://in.linkedin.com/in/swarnim-c',
+      },
+      publicationIds: ['exposing-deepfakes-hyperspectral-2026'],
+    },
   ],
   Alumni: [
     {
