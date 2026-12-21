@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
-import { PillarDiagram } from '@/components/diagrams'
 import { PageHeader, pillChip, pillPrimary } from '@/components/ui/section-heading'
 import { applicationOrder, projects, publications, researchPillars } from '@/data/realmData'
 import { inArea } from '@/lib/realm'
@@ -107,8 +106,6 @@ export function ResearchPage({ area }: { area: string | null }) {
             ref={panelRef}
             className="flex scroll-mt-24 flex-col gap-6 rounded-3xl border bg-card p-4 shadow-[0_18px_40px_-22px_rgb(16_38_74/0.35)] md:p-6 lg:sticky lg:top-28"
           >
-            <PillarDiagram key={active.id} tag={active.tag} className="hidden animate-in fade-in duration-500 sm:block" />
-
             <div className="flex flex-col gap-5 px-1 pb-1">
               <h2 className="text-2xl font-medium leading-tight tracking-tight">{active.title}</h2>
 

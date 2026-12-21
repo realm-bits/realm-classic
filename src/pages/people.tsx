@@ -102,6 +102,9 @@ function PiCard({ pi }: { pi: Person }) {
   )
 }
 
+/** Roles that only repeat the group heading above the card, so the card leaves them out. */
+const GROUP_ROLES: ReadonlySet<string> = new Set(['PhD Student', 'Research Assistant', 'Student Researcher', "Master's Student", 'Alumni'])
+
 export function PeoplePage() {
   const groups = GROUP_ORDER.filter((g) => g !== 'PI' && people[g].length > 0)
 
@@ -122,7 +125,7 @@ export function PeoplePage() {
                   <Avatar name={person.name} src={photoOf(person)} className="size-16 text-lg" />
                   <div className="flex min-w-0 flex-col gap-0.5">
                     <p className="text-lg font-medium leading-tight">{person.name}</p>
-                    <p className="text-sm text-muted-foreground">{person.role}</p>
+                    {!GROUP_ROLES.has(person.role) && <p className="text-sm text-muted-foreground">{person.role}</p>}
                     {hasProfileLinks(person) && (
                       <div className="mt-1.5 flex gap-1.5">
                         <ProfileLinks person={person} compact />

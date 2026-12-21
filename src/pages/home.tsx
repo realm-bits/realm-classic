@@ -3,7 +3,7 @@ import { NewsCards } from '@/components/news-list'
 import { AutoCarousel } from '@/components/ui/auto-carousel'
 import { BlockTitle, CAMPUS_PHOTO, CONTAINER, pillChip, pillPrimary } from '@/components/ui/section-heading'
 import { labMetadata, publications, researchPillars, type Publication } from '@/data/realmData'
-import { inArea, venueShort, yearLabel } from '@/lib/realm'
+import { venueShort, yearLabel } from '@/lib/realm'
 import { href, paperHref } from '@/lib/router'
 import { cn } from '@/lib/utils'
 
@@ -85,17 +85,11 @@ function ResearchBand() {
           interval={2000}
           itemClassName="w-[85cqw] sm:w-[calc(50cqw-0.625rem)] lg:w-[calc((100cqw-2.5rem)/3)]"
         >
-          {researchPillars.map((p, i) => (
+          {researchPillars.map((p) => (
             <article
               key={p.id}
               className="group relative flex w-full flex-col gap-3 rounded-2xl border border-navy/[0.07] border-t-[3px] border-t-accent-bright bg-white p-6 shadow-[0_16px_36px_-24px_rgb(0_0_0/0.6)] transition-transform duration-300 hover:-translate-y-1"
             >
-              <div className="flex items-center justify-between gap-3">
-                <p className="eyebrow">Area {i + 1}</p>
-                <span className="shrink-0 rounded-full bg-navy/[0.06] px-2 py-0.5 text-[11px] font-semibold text-navy">
-                  {publications.filter((pub) => inArea(pub, p.tag)).length} papers
-                </span>
-              </div>
               <h3 className="text-[1.05rem] leading-snug font-semibold text-navy">
                 <a
                   href={href('research', { area: p.slug })}

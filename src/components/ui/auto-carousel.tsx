@@ -123,6 +123,25 @@ export function AutoCarousel({
     }
   }
 
+  /**
+   * End of a swipe: settle on a card edge instead of stopping part-way. A swipe of more
+   * than a fifth of a card moves exactly one card that way; a shorter one springs back.
+   */
+  const release = (x: number) => {
+    const d = drag.current
+    drag.current = null
+    if (!d) return
+    touchHold.current = performance.now() + 1500
+    const step = stepWidth.current
+    if (!d.moved || !step) return
+    const dx = x - d.x
+    const start = Math.round(d.from / step) * step
+    const threshold = step / 5
+    const to = dx < -threshold ? start + step : dx > threshold ? start - step : start
+    glide.current = reduced ? null : { from: offset.current, to, start: performance.now() }
+    if (reduced) offset.current = to
+  }
+
   const dark = tone === 'dark'
   const ctl = cn(
     'inline-flex size-9 items-center justify-center rounded-full border transition-colors outline-none focus-visible:ring-3',
@@ -171,16 +190,12 @@ export function AutoCarousel({
             suppressClick.current = true
             e.currentTarget.setPointerCapture(e.pointerId)
           }
-          if (d.moved) offset.current = d.from - dx
+          // Follow the finger, but never more than one card either way.
+          const s = stepWidth.current || Infinity
+          if (d.moved) offset.current = d.from - Math.max(-s, Math.min(s, dx))
         }}
-        onPointerUp={() => {
-          drag.current = null
-          touchHold.current = performance.now() + 2500
-        }}
-        onPointerCancel={() => {
-          drag.current = null
-          touchHold.current = performance.now() + 2500
-        }}
+        onPointerUp={(e) => release(e.clientX)}
+        onPointerCancel={(e) => release(e.clientX)}
         onClickCapture={(e) => {
           // A swipe should not also open the card under the finger.
           if (suppressClick.current) {
