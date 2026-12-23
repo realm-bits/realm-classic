@@ -2398,6 +2398,21 @@ export const people: PeopleByGroup = {
       publicationIds: [],
     },
     {
+      id: 'devika-s',
+      slug: 'devika-s',
+      name: 'Devika S',
+      group: 'Alumni',
+      role: 'Alumni',
+      photoPath: 'images/team/devika.jpeg',
+      isPlaceholderPhoto: false,
+      links: {
+        email: 'p20210024@pilani.bits-pilani.ac.in',
+        googleScholar: 'https://scholar.google.com/citations?user=9NfDo7QAAAAJ&hl=en',
+        linkedin: 'https://www.linkedin.com/in/devikasathyan/',
+      },
+      publicationIds: ['fast-ids', 'fedlitecan-2026', 'fedsecureformer-2026', 'vadgan-2024'],
+    },
+    {
       id: 'dwij-mehta',
       slug: 'dwij-mehta',
       name: 'Dwij Mehta',
@@ -2547,6 +2562,21 @@ export const people: PeopleByGroup = {
         linkedin: 'https://www.linkedin.com/in/usneek-singh-1469961ab/',
       },
       publicationIds: ['mfdn-tencon-2022'],
+    },
+    {
+      id: 'vishnu-hari',
+      slug: 'vishnu-hari',
+      name: 'Vishnu Hari',
+      group: 'Alumni',
+      role: 'Alumni',
+      photoPath: null,
+      isPlaceholderPhoto: true,
+      links: {
+        email: 'f20220094p@alumni.bits-pilani.ac.in',
+        googleScholar: 'https://scholar.google.com/citations?user=ryGp_SIAAAAJ&hl=en',
+        linkedin: 'https://www.linkedin.com/in/hvishnu',
+      },
+      publicationIds: ['fast-ids', 'fedsecureformer-2026'],
     },
   ],
 };
